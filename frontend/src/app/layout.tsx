@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 export const metadata: Metadata = {
   title: "HiDevs - Agent Builder",
@@ -12,9 +13,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans bg-gradient-to-b from-[#f8fafc] via-white to-slate-100 text-slate-900">
-        {children}
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <body className="h-full w-full m-0 p-0 bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans">
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

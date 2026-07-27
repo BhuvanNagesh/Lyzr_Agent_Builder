@@ -35,7 +35,7 @@ interface ApiKeyManagerProps {
 }
 
 export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState(PROVIDER_OPTIONS[0]);
   const [newKeyName, setNewKeyName] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -50,15 +50,12 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
       ? newKeyName.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_")
       : selectedProvider.keyName;
 
-    // Check if provider already exists
     const existingIndex = keys.findIndex((item) => item.provider === selectedProvider.provider);
     if (existingIndex >= 0) {
-      // Provider exists - just ensure it's visible (keyValue might be empty)
       const updated = [...keys];
       updated[existingIndex] = { ...updated[existingIndex], keyName };
       onChangeKeys(updated);
     } else {
-      // New provider
       const id = selectedProvider.provider === "Custom Provider" 
         ? "custom_" + Date.now() 
         : selectedProvider.provider.toLowerCase().replace(/\s+/g, "_");
@@ -82,58 +79,75 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
   const activeKeysCount = keys.filter((k) => k.keyValue.trim().length > 0).length;
 
   return (
-    <div style={{ borderRadius: 16, border: "1px solid #e2e8f0", background: "white", boxShadow: "0 1px 4px rgba(0,0,0,0.03)", overflow: "hidden" }}>
-      {/* Connector Header Bar */}
-      <div style={{ padding: "12px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "linear-gradient(to right, #ffffff, #f8fafc)", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 260 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: "#eef2ff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Key size={15} color="#6366f1" />
+    <div
+      style={{
+        borderRadius: "var(--radius-lg)",
+        border: "1px solid var(--border-subtle)",
+        background: "var(--bg-surface)",
+        boxShadow: "var(--shadow-sm)",
+        overflow: "hidden",
+      }}
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3 flex-wrap" style={{ borderBottom: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}>
+        <div className="flex items-center gap-2.5 min-w-[260px]">
+          <div className="flex items-center justify-center flex-shrink-0" style={{ width: 30, height: 30, borderRadius: "var(--radius-md)", background: "var(--accent-light)" }}>
+            <Key size={14} style={{ color: "var(--brand)" }} />
           </div>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>Multi-Provider LLM & Lyzr API Keys</span>
-              <span style={{ borderRadius: 9999, background: "#eef2ff", padding: "1px 8px", fontSize: 10, fontWeight: 700, color: "#6366f1", border: "1px solid #c7d2fe" }}>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>API Keys</span>
+              <span className="text-[10px] font-semibold px-2 py-0.5" style={{ borderRadius: "var(--radius-full)", background: "var(--accent-light)", color: "var(--brand)" }}>
                 {activeKeysCount} Active
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: 11, color: "#64748b" }}>
-              Configure Lyzr Cloud and model provider keys (OpenAI, Gemini, Claude, etc.). Automatically embedded in <code style={{ fontFamily: "monospace", color: "#6366f1" }}>agent.py</code>.
+            <p className="text-[11px] m-0 mt-0.5" style={{ color: "var(--text-muted)" }}>
+              Configure provider keys. Auto-embedded in <code className="font-mono" style={{ color: "var(--brand)" }}>agent.py</code>.
             </p>
           </div>
         </div>
 
-        {/* Active Key Badges */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {keys.map((k) => (
-            k.keyValue.trim() ? (
-              <span key={k.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 9999, background: "#f0fdf4", padding: "3px 9px", fontSize: 10, fontWeight: 700, color: "#16a34a", border: "1px solid #bbf7d0" }}>
-                <CheckCircle size={10} /> {k.provider}
-              </span>
-            ) : null
+        <div className="flex items-center gap-2 flex-wrap">
+          {keys.filter(k => k.keyValue.trim()).map(k => (
+            <span key={k.id} className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold" style={{ borderRadius: "var(--radius-full)", background: "var(--success-bg)", color: "var(--success-text)" }}>
+              <CheckCircle size={9} /> {k.provider}
+            </span>
           ))}
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            style={{ borderRadius: 10, border: "1px solid #e2e8f0", background: "white", padding: "6px 12px", fontSize: 11, fontWeight: 700, color: "#475569", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+            className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-3 py-1.5 cursor-pointer transition-all duration-150"
+            style={{
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              background: "var(--bg-primary)",
+              color: "var(--text-secondary)",
+            }}
           >
-            {isExpanded ? "Hide Key Settings" : "Manage API Keys"}
-            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {isExpanded ? "Hide" : "Manage"}
+            {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
         </div>
       </div>
 
-      {/* Expanded API Keys Drawer */}
       {isExpanded && (
-        <div style={{ borderTop: "1px solid #f1f5f9", background: "#f8fafc", padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 12 }}>
+        <div className="px-4 py-4 flex flex-col gap-4" style={{ background: "var(--bg-primary)" }}>
+          <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
             {keys.map((item) => {
               const hasVal = item.keyValue.trim().length > 0;
               return (
-                <div key={item.id} style={{ borderRadius: 12, border: "1px solid #e2e8f0", background: "white", padding: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "#1e293b" }}>{item.provider}</span>
-                      <code style={{ fontSize: 10, color: "#6366f1", background: "#eef2ff", padding: "1px 6px", borderRadius: 4, fontFamily: "monospace" }}>
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-2 px-3 py-3"
+                  style={{
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--border-subtle)",
+                    background: "var(--bg-surface)",
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{item.provider}</span>
+                      <code className="text-[10px] font-mono px-1.5 py-0.5 rounded" style={{ background: "var(--accent-light)", color: "var(--brand)" }}>
                         {item.keyName}
                       </code>
                     </div>
@@ -141,10 +155,11 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
                       <button
                         type="button"
                         onClick={() => handleRemoveKey(item.id)}
-                        style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 2 }}
-                        title="Remove provider key"
+                        className="flex items-center justify-center border-none cursor-pointer"
+                        style={{ background: "none", color: "var(--text-muted)", padding: 2 }}
+                        title="Remove"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={12} />
                       </button>
                     )}
                   </div>
@@ -152,16 +167,15 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
                     type="password"
                     value={item.keyValue}
                     onChange={(e) => handleKeyChange(item.id, e.target.value)}
-                    placeholder={`Enter ${item.provider} API Key (${item.keyName})`}
+                    placeholder={`Enter ${item.provider} API Key`}
+                    className="w-full text-xs font-mono outline-none transition-all duration-150"
                     style={{
-                      borderRadius: 8,
+                      borderRadius: "var(--radius-sm)",
                       border: "1.5px solid",
-                      borderColor: hasVal ? "#bbf7d0" : "#e2e8f0",
-                      padding: "6px 10px",
-                      fontSize: 11,
-                      fontFamily: "monospace",
-                      outline: "none",
-                      background: hasVal ? "#f0fdf4" : "#ffffff",
+                      borderColor: hasVal ? "var(--success-border)" : "var(--border-subtle)",
+                      padding: "7px 10px",
+                      background: hasVal ? "var(--success-bg)" : "var(--bg-primary)",
+                      color: "var(--text-primary)",
                     }}
                   />
                 </div>
@@ -169,30 +183,29 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
             })}
           </div>
 
-          {/* Add Provider Button & Form */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid #e2e8f0" }}>
+          <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid var(--border-subtle)" }}>
             {!showAddForm ? (
               <button
                 type="button"
                 onClick={() => setShowAddForm(true)}
-                style={{ borderRadius: 10, background: "#eef2ff", border: "1.5px solid #c7d2fe", padding: "6px 14px", fontSize: 11, fontWeight: 700, color: "#6366f1", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 cursor-pointer transition-all duration-150"
+                style={{ borderRadius: "var(--radius-sm)", background: "var(--accent-light)", border: "1.5px solid transparent", color: "var(--brand)" }}
               >
-                <Plus size={14} /> Add Provider Key
+                <Plus size={13} /> Add Provider
               </button>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", width: "100%" }}>
+              <div className="flex items-center gap-2 flex-wrap w-full">
                 <select
                   value={selectedProvider.provider}
                   onChange={(e) => {
                     const found = PROVIDER_OPTIONS.find((p) => p.provider === e.target.value);
                     if (found) setSelectedProvider(found);
                   }}
-                  style={{ borderRadius: 8, border: "1.5px solid #e2e8f0", padding: "6px 10px", fontSize: 11, fontWeight: 600, background: "white" }}
+                  className="text-xs font-semibold outline-none"
+                  style={{ borderRadius: "var(--radius-sm)", border: "1.5px solid var(--border-subtle)", padding: "6px 10px", background: "var(--bg-surface)", color: "var(--text-primary)" }}
                 >
                   {PROVIDER_OPTIONS.map((opt) => (
-                    <option key={opt.provider} value={opt.provider}>
-                      {opt.provider} ({opt.keyName})
-                    </option>
+                    <option key={opt.provider} value={opt.provider}>{opt.provider} ({opt.keyName})</option>
                   ))}
                 </select>
 
@@ -201,30 +214,23 @@ export const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ keys, onChangeKeys
                     type="text"
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
-                    placeholder="KEY_NAME (e.g. PERPLEXITY_API_KEY)"
-                    style={{ borderRadius: 8, border: "1.5px solid #e2e8f0", padding: "6px 10px", fontSize: 11, fontFamily: "monospace" }}
+                    placeholder="KEY_NAME"
+                    className="text-xs font-mono outline-none"
+                    style={{ borderRadius: "var(--radius-sm)", border: "1.5px solid var(--border-subtle)", padding: "6px 10px", background: "var(--bg-surface)", color: "var(--text-primary)" }}
                   />
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleAddProvider}
-                  style={{ borderRadius: 8, background: "#6366f1", color: "white", border: "none", padding: "6px 14px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                >
-                  Save Provider
+                <button type="button" onClick={handleAddProvider} className="btn-primary text-xs px-3 py-1.5" style={{ borderRadius: "var(--radius-sm)" }}>
+                  Save
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddForm(false)}
-                  style={{ borderRadius: 8, background: "#f1f5f9", color: "#64748b", border: "none", padding: "6px 12px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
-                >
+                <button type="button" onClick={() => setShowAddForm(false)} className="btn-ghost text-xs px-3 py-1.5">
                   Cancel
                 </button>
               </div>
             )}
 
-            <div style={{ fontSize: 11, color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}>
-              <ShieldCheck size={13} color="#16a34a" /> Keys are encrypted & scoped locally to session
+            <div className="flex items-center gap-1.5 text-[10px]" style={{ color: "var(--text-muted)" }}>
+              <ShieldCheck size={12} style={{ color: "var(--success-text)" }} /> Encrypted locally
             </div>
           </div>
         </div>

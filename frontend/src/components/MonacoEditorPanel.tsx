@@ -20,11 +20,8 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
   const [mounted, setMounted] = useState(false);
   const editorRef = useRef<any>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => { setMounted(true); }, []);
 
-  // Sync editor value when code prop changes externally (e.g. preset applied), without resetting user typing
   useEffect(() => {
     if (editorRef.current) {
       const cur = editorRef.current.getValue();
@@ -45,40 +42,28 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", borderRadius: 16, border: "1px solid #e2e8f0", background: "white", overflow: "hidden", boxShadow: "0 8px 24px -18px rgba(15,23,42,0.12)" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #e2e8f0", background: "#f8fafc", padding: "10px 16px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Code2 size={15} color="#6366f1" />
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>agent.py — Lyzr ADK Specification</span>
+    <div className="flex flex-col h-full bg-[var(--bg-tertiary)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-3 py-1.5 bg-[var(--panel-bg)]">
+        <div className="flex items-center gap-2">
+          <Code2 size={15} className="text-[var(--brand)]" />
+          <span className="font-medium text-sm text-[var(--text-primary)]">agent.py — Lyzr ADK Specification</span>
           {validationError ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 9999, background: "#fff1f2", padding: "2px 8px", fontSize: 10, fontWeight: 700, color: "#e11d48", border: "1px solid #fecdd3" }}>
-              <AlertTriangle size={10} /> Validation Alert
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error)]">
+              <AlertTriangle size={10} /> AST Error
             </span>
           ) : (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 9999, background: "#f0fdf4", padding: "2px 8px", fontSize: 10, fontWeight: 700, color: "#16a34a", border: "1px solid #bbf7d0" }}>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]">
               <CheckCircle size={10} /> Valid AST
             </span>
           )}
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <button
-            onClick={handleCopy}
-            style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 8, border: "1px solid #e2e8f0", background: "white", padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "#475569", cursor: "pointer" }}
-          >
-            <Copy size={11} /> {copied ? "Copied!" : "Copy"}
-          </button>
-          <button
-            onClick={onReset}
-            style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 8, border: "1px solid #e2e8f0", background: "white", padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "#475569", cursor: "pointer" }}
-          >
-            <RotateCcw size={11} /> Reset
-          </button>
+        <div className="flex items-center gap-1">
+          <button onClick={handleCopy} className="btn-ghost btn-icon p-1.5" title="Copy"><Copy size={11} /> {copied ? "Copied!" : "Copy"}</button>
+          <button onClick={onReset} className="btn-ghost btn-icon p-1.5" title="Reset"><RotateCcw size={11} /> Reset</button>
         </div>
       </div>
 
-      {/* Monaco Editor */}
-      <div style={{ flex: 1, minHeight: 300, background: "#1e1e1e" }}>
+      <div className="flex-1 min-h-0">
         {mounted ? (
           <Editor
             height="100%"
@@ -89,8 +74,8 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
             onMount={handleEditorMount}
             onChange={value => onChangeCode(value ?? "")}
             loading={
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", background: "#1e1e1e", color: "#64748b", fontSize: 12, fontFamily: "monospace", gap: 8 }}>
-                <span style={{ width: 14, height: 14, border: "2px solid #6366f1", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+              <div className="flex items-center justify-center h-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] text-sm font-mono gap-2">
+                <div className="w-4 h-4 border-2 border-[var(--brand)] border-t-transparent rounded-full animate-spin" />
                 Loading Python Editor...
               </div>
             }
@@ -102,52 +87,45 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
               lineNumbers: "on",
               tabSize: 4,
               padding: { top: 12, bottom: 12 },
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+              fontFamily: "var(--font-mono)",
+              wordWrap: "on",
+              bracketPairColorization: { enabled: true },
+              guides: { bracketPairs: true },
+              renderLineHighlight: "all",
             }}
           />
         ) : (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", background: "#1e1e1e", color: "#64748b", fontSize: 12, fontFamily: "monospace", gap: 8 }}>
-            <span style={{ width: 14, height: 14, border: "2px solid #6366f1", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+          <div className="flex items-center justify-center h-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] text-sm font-mono gap-2">
+            <div className="w-4 h-4 border-2 border-[var(--brand)] border-t-transparent rounded-full animate-spin" />
             Initializing Editor...
           </div>
         )}
       </div>
 
-      {/* Validation Error Banner */}
       {validationError && (
-        <div style={{ borderTop: "1px solid #fecdd3", background: "#fff1f2", padding: "10px 16px", display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#e11d48" }}>
-          <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div>
-            <strong>AST Validation:</strong> {validationError}
+        <div className="border-t border-[var(--error-border)] bg-[var(--error-bg)] px-3 py-2 text-[var(--error)] text-sm">
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+            <div><strong>AST Validation:</strong> {validationError}</div>
           </div>
         </div>
       )}
 
-      {/* Footer: Generate Button */}
-      <div style={{ borderTop: "1px solid #e2e8f0", padding: "12px 16px", background: "white", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <span style={{ fontSize: 11, color: "#94a3b8" }}>
-          Clicking Generate compiles AST and posts to Lyzr Agent Platform.
-        </span>
+      <div className="border-t border-[var(--border-primary)] px-3 py-2 bg-[var(--panel-bg)] flex items-center justify-between gap-3">
+        <span className="text-xs text-[var(--text-muted)]">Clicking Generate compiles AST and posts to Lyzr Agent Platform.</span>
         <button
           onClick={onGenerate}
           disabled={isBuilding || !!validationError}
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            borderRadius: 12, background: "linear-gradient(to right, #6366f1, #4338ca)",
-            border: "none", padding: "10px 22px", fontSize: 13, fontWeight: 700,
-            color: "white", cursor: isBuilding || !!validationError ? "not-allowed" : "pointer",
-            opacity: isBuilding || !!validationError ? 0.5 : 1,
-            boxShadow: "0 4px 12px rgba(99,102,241,0.3)",
-          }}
+          className="btn-primary px-4 py-1.5 text-sm gap-1"
         >
           {isBuilding ? (
             <>
-              <span style={{ width: 14, height: 14, border: "2px solid white", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite", display: "inline-block" }} />
-              Building on Lyzr...
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              Building...
             </>
           ) : (
             <>
-              <Play size={15} fill="white" /> Generate Agent
+              <Play size={12} fill="white" /> Generate Agent
             </>
           )}
         </button>

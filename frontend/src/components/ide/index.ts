@@ -1,0 +1,13 @@
+export { IDELayout } from "./IDELayout";
+export { ActivityBar, type ActivityBarItem } from "./ActivityBar";
+export { Sidebar } from "./Sidebar";
+export { EditorGroup, type EditorTab } from "./EditorGroup";
+export { Panel, type PanelTab } from "./Panel";
+export { StatusBar } from "./StatusBar";
+export { TitleBar } from "./TitleBar";
+export { CommandPalette } from "./CommandPalette";
+export { Splitter } from "./Splitter";
+export { AgentExplorer } from "./AgentExplorer";
+export { DebugView } from "./DebugView";
+export { SettingsView } from "./SettingsView";
+export { useIDELayout } from "@/hooks/useIDELayout";
