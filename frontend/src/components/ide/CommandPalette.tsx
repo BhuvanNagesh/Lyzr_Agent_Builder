@@ -119,8 +119,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-          <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+        <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: "1px solid var(--border-default)" }}>
+          <Search size={16} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
           <input
             ref={inputRef}
             type="text"
@@ -131,7 +131,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             style={{ background: "transparent", color: "var(--text-primary)" }}
             autoFocus
           />
-          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded" style={{ background: "var(--bg-tertiary)", color: "var(--text-muted)" }}>Esc</kbd>
+          <kbd style={{ fontFamily: "var(--font-mono)", fontSize: 10, padding: "2px 6px", borderRadius: "var(--radius-xs)", background: "var(--bg-tertiary)", color: "var(--text-muted)", border: "1px solid var(--border-subtle)" }}>Esc</kbd>
         </div>
 
         <div ref={listRef} className="flex-1 overflow-y-auto" style={{ maxHeight: 340 }}>

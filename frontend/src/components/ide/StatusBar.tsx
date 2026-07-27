@@ -18,27 +18,13 @@ function StatusDivider() {
   return <div className="w-px h-3.5 mx-1" style={{ background: "var(--border-subtle)" }} />;
 }
 
-function StatusItem({ icon, label, clickable, onClick, style: extraStyle }: { icon: React.ReactNode; label: string; clickable?: boolean; onClick?: () => void; style?: React.CSSProperties }) {
+function StatusItem({ icon, label, clickable, onClick, className: extraClass, style: extraStyle }: { icon: React.ReactNode; label: string; clickable?: boolean; onClick?: () => void; className?: string; style?: React.CSSProperties }) {
   return (
     <button
       onClick={onClick}
       disabled={!clickable}
-      className="status-item"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 5,
-        padding: "0 8px",
-        height: "100%",
-        border: "none",
-        background: "transparent",
-        cursor: clickable ? "pointer" : "default",
-        color: "var(--text-muted)",
-        fontSize: 11,
-        fontWeight: 500,
-        whiteSpace: "nowrap",
-        ...extraStyle,
-      }}
+      className={`status-item${clickable ? " clickable" : ""}${extraClass ? ` ${extraClass}` : ""}`}
+      style={{ ...extraStyle }}
     >
       {icon}
       <span>{label}</span>
@@ -72,12 +58,12 @@ export const StatusBar: React.FC<StatusBarProps> = ({
       }}
     >
       <div className="flex items-center" style={{ height: "100%", gap: 0 }}>
-        <StatusItem icon={builtAgent ? <Bot size={11} style={{ color: "var(--success-text)" }} /> : <Bot size={11} />} label={builtAgent ? builtAgent.agentName : "No Agent"} />
+        <StatusItem icon={builtAgent ? <Bot size={12} style={{ color: "var(--success-text)" }} /> : <Bot size={12} />} label={builtAgent ? builtAgent.agentName : "No Agent"} />
         <StatusDivider />
-        <StatusItem icon={<Cpu size={11} />} label={activeTab?.language?.toUpperCase() || "PYTHON"} clickable onClick={() => {}} />
+        <StatusItem icon={<Cpu size={12} />} label={activeTab?.language?.toUpperCase() || "PYTHON"} clickable onClick={() => {}} />
         <StatusDivider />
         <StatusItem
-          icon={lyzrConnected ? <Wifi size={11} style={{ color: "var(--success-text)" }} /> : <WifiOff size={11} style={{ color: "var(--warning-text)" }} />}
+          icon={lyzrConnected ? <Wifi size={12} style={{ color: "var(--success-text)" }} /> : <WifiOff size={12} style={{ color: "var(--warning-text)" }} />}
           label={lyzrConnected ? "Lyzr Connected" : "Lyzr Simulation"}
           clickable
           onClick={onOpenApiKeys}
@@ -85,13 +71,13 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <StatusDivider />
         <StatusItem
           icon={buildStatus === "building" ? (
-            <div className="w-2.5 h-2.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
           ) : buildStatus === "success" ? (
-            <CheckCircle size={11} style={{ color: "var(--success-text)" }} />
+            <CheckCircle size={12} style={{ color: "var(--success-text)" }} />
           ) : buildStatus === "error" ? (
-            <AlertCircle size={11} style={{ color: "var(--error-text)" }} />
+            <AlertCircle size={12} style={{ color: "var(--error-text)" }} />
           ) : (
-            <Clock size={11} />
+            <Clock size={12} />
           )}
           label={buildStatus.charAt(0).toUpperCase() + buildStatus.slice(1)}
         />
@@ -103,35 +89,24 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             <button
               onClick={onDeployAgent}
               disabled={buildStatus !== "success"}
-              className="status-item"
+              className="status-item clickable"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "0 8px",
-                height: "100%",
-                border: "none",
-                cursor: buildStatus === "success" ? "pointer" : "default",
                 background: buildStatus === "success" ? "var(--brand)" : "transparent",
                 color: buildStatus === "success" ? "#fff" : "var(--text-muted)",
-                fontSize: 11,
-                fontWeight: 500,
-                whiteSpace: "nowrap",
-                borderRadius: 0,
               }}
             >
-              <Rocket size={10} /> Deploy
+              <Rocket size={12} /> Deploy
             </button>
             <StatusDivider />
           </>
         )}
-        <StatusItem icon={<Key size={11} />} label="API Keys" clickable onClick={onOpenApiKeys} />
+        <StatusItem icon={<Key size={12} />} label="API Keys" clickable onClick={onOpenApiKeys} />
         <StatusDivider />
-        <StatusItem icon={<Bell size={11} />} label="Notifications" clickable onClick={() => {}} />
+        <StatusItem icon={<Bell size={12} />} label="Notifications" clickable onClick={() => {}} />
         {cursorPosition && (
           <>
             <StatusDivider />
-            <StatusItem icon={<GitBranch size={11} />} label={`Ln ${cursorPosition.line}, Col ${cursorPosition.column}`} />
+            <StatusItem icon={<GitBranch size={12} />} label={`Ln ${cursorPosition.line}, Col ${cursorPosition.column}`} />
           </>
         )}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { ChevronUp, X, Terminal, Bug, MessageSquare } from "lucide-react";
+import { ChevronUp, ChevronDown, X, Terminal, Bug, MessageSquare } from "lucide-react";
 
 export interface PanelTab {
   id: string;
@@ -58,10 +58,16 @@ export const Panel: React.FC<PanelProps> = ({
     return (
       <button
         onClick={onMinimizeToggle}
-        className="flex items-center justify-center w-full py-1.5 cursor-pointer border-none"
-        style={{ background: "var(--bg-panel)", borderTop: "1px solid var(--border-subtle)", borderRadius: "0 0 var(--radius-md) var(--radius-md)" }}
+        className="flex items-center justify-center w-full cursor-pointer border-none transition-all duration-150 group"
+        style={{ background: "var(--bg-hover)", borderTop: "1px solid var(--border-default)", borderRadius: "0 0 var(--radius-md) var(--radius-md)", padding: "6px 0" }}
+        title="Show Panel (Ctrl+J)"
+        onMouseEnter={e => { e.currentTarget.style.background = "var(--bg-active)"; }}
+        onMouseLeave={e => { e.currentTarget.style.background = "var(--bg-hover)"; }}
       >
-        <ChevronUp size={13} style={{ color: "var(--text-muted)" }} />
+        <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+          <ChevronDown size={14} />
+          <span>Show Panel</span>
+        </div>
       </button>
     );
   }
@@ -84,25 +90,17 @@ export const Panel: React.FC<PanelProps> = ({
       }}
     >
       <div
-        className="flex items-center justify-center h-1.5 cursor-ns-resize select-none flex-shrink-0"
+        className="resize-handle flex items-center justify-center h-2 cursor-ns-resize select-none flex-shrink-0"
         onMouseDown={() => setDragging(true)}
         style={{ background: "transparent" }}
-      >
-        <div className="w-14 h-1 rounded-full transition-all duration-150" style={{ background: dragging ? "var(--brand)" : "var(--border-default)" }} />
-      </div>
+      />
 
-      <div className="flex items-center px-3 pt-1 gap-1 flex-shrink-0" style={{ background: "var(--bg-panel)" }}>
+      <div className="flex items-center px-3 pt-1 gap-0.5 flex-shrink-0" style={{ background: "var(--bg-panel)" }}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
-            className="relative inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium border-none cursor-pointer transition-all duration-150"
-            style={{
-              background: tab.id === activeTabId ? "var(--bg-primary)" : "transparent",
-              color: tab.id === activeTabId ? "var(--text-primary)" : "var(--text-muted)",
-              borderRadius: "var(--radius-sm) var(--radius-sm) 0 0",
-              boxShadow: tab.id === activeTabId ? "var(--shadow-sm)" : "none",
-            }}
+            className={`panel-tab ${tab.id === activeTabId ? "active" : ""}`}
           >
             {tab.icon}
             {tab.label}
@@ -113,11 +111,11 @@ export const Panel: React.FC<PanelProps> = ({
         ))}
         <div className="flex-1" />
         <button onClick={onMinimizeToggle} className="btn-ghost btn-icon-sm" title="Minimize Panel (Ctrl+J)">
-          <ChevronUp size={12} />
+          <ChevronUp size={13} />
         </button>
       </div>
 
-      <div className="flex-1 overflow-hidden" style={{ background: "var(--bg-primary)", borderTop: "1px solid var(--border-subtle)" }}>
+      <div className="flex-1 overflow-hidden" style={{ background: "var(--bg-primary)", borderTop: "1px solid var(--border-default)" }}>
         {hasContent ? (
           activeTab?.component
         ) : empty ? (

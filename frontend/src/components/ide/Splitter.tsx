@@ -80,6 +80,23 @@ export const Splitter: React.FC<SplitterProps> = ({
         position: "relative",
         zIndex: 10,
       }}
+      onMouseEnter={(e) => {
+        const child = e.currentTarget.firstChild as HTMLElement;
+        if (child) {
+          child.style.background = "var(--accent)";
+          if (isVertical) child.style.width = "3px";
+          else child.style.height = "3px";
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (dragging) return;
+        const child = e.currentTarget.firstChild as HTMLElement;
+        if (child) {
+          child.style.background = "var(--border-secondary)";
+          if (isVertical) child.style.width = "2px";
+          else child.style.height = "2px";
+        }
+      }}
     >
       <div
         style={{
@@ -87,9 +104,10 @@ export const Splitter: React.FC<SplitterProps> = ({
           ...(isVertical
             ? { top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: 2 }
             : { left: 0, right: 0, top: "50%", transform: "translateY(-50%)", height: 2 }),
-          borderRadius: 1,
-          background: dragging ? "var(--brand)" : "var(--border-default)",
-          transition: dragging ? "none" : "background 0.15s",
+          borderRadius: 2,
+          background: dragging ? "var(--accent)" : "var(--border-secondary)",
+          transition: dragging ? "none" : "background 0.15s, width 0.15s",
+          ...(dragging ? { width: isVertical ? 3 : undefined, height: isVertical ? undefined : 3 } : {}),
         }}
       />
     </div>

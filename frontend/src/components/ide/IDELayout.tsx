@@ -8,17 +8,16 @@ import { Panel } from "./Panel";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
 import { CommandPalette } from "./CommandPalette";
-import { Splitter } from "./Splitter";
 import { EditorTab } from "./EditorGroup";
 import { SandboxChatPanel } from "@/components/SandboxChatPanel";
+import { TerminalPanel, LogEntry } from "@/components/TerminalPanel";
+import { Folder as FolderIcon, Settings as SettingsIcon, Terminal as TerminalIcon, CheckCircle as CheckCircleIcon, AlertCircle as AlertCircleIcon, MessageSquare as MessageSquareIcon } from "lucide-react";
 
 interface IDELayoutProps {
   activeSidebarView: "explorer" | "settings";
   setActiveSidebarView: (view: "explorer" | "settings") => void;
   activePanelView: string;
   setActivePanelView: (view: string) => void;
-  sidebarWidth: number;
-  setSidebarWidth: (width: number) => void;
   panelHeight: number;
   setPanelHeight: (height: number) => void;
   showSidebar: boolean;
@@ -52,15 +51,17 @@ interface IDELayoutProps {
   registry: any[];
   onDeleteAgent: (agentId: string) => void;
   onClearHistory: () => void;
+  terminalLogs: LogEntry[];
+  onClearTerminal: () => void;
 }
+
+const SIDEBAR_WIDTH = 620;
 
 export const IDELayout: React.FC<IDELayoutProps> = ({
   activeSidebarView,
   setActiveSidebarView,
   activePanelView,
   setActivePanelView,
-  sidebarWidth,
-  setSidebarWidth,
   panelHeight,
   setPanelHeight,
   showSidebar,
@@ -94,6 +95,8 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
   registry,
   onDeleteAgent,
   onClearHistory,
+  terminalLogs,
+  onClearTerminal,
 }) => {
   const layoutRef = useRef<HTMLDivElement>(null);
 
@@ -119,14 +122,15 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showSidebar, showPanel, setCommandPaletteOpen, setShowSidebar, setShowPanel]);
 
-  const activityItems: { id: "explorer" | "settings"; icon: string; tooltip: string; badge?: string }[] = [
-    { id: "explorer", icon: "📁", tooltip: "Explorer (Ctrl+Shift+E)", badge: builtAgent ? "1" : undefined },
-    { id: "settings", icon: "⚙️", tooltip: "Settings (Ctrl+,)" },
+  const activityItems: { id: "explorer" | "settings"; icon: React.ReactNode; tooltip: string; badge?: string }[] = [
+    { id: "explorer", icon: <FolderIcon size={18} />, tooltip: "Explorer (Ctrl+Shift+E)", badge: builtAgent ? "1" : undefined },
+    { id: "settings", icon: <SettingsIcon size={18} />, tooltip: "Settings (Ctrl+,)" },
   ];
 
   const panelTabs = [
+    { id: "terminal", label: "Terminal", icon: <TerminalIcon size={13} />, component: <TerminalPanel logs={terminalLogs} onClear={onClearTerminal} /> },
     {
-      id: "output", label: "Output", icon: "📤",
+      id: "output", label: "Output", icon: <TerminalIcon size={13} />,
       component: (
         <div className="p-4 h-full overflow-auto font-mono text-xs" style={{ background: "var(--bg-panel)", color: "var(--text-primary)" }}>
           {buildStatus === "idle" && <div className="text-[var(--text-muted)]">Ready. Build an agent to see output.</div>}
@@ -136,10 +140,12 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
             </div>
           )}
           {buildStatus === "success" && (
-            <div className="space-y-2">
-              <div className="text-[var(--success-text)]">✓ Build completed successfully</div>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[var(--success-text)] font-medium">
+                <CheckCircleIcon size={13} /> Build completed successfully
+              </div>
               {builtAgent && (
-                <div className="border-t border-[var(--border-primary)] pt-2 mt-2">
+                <div className="border-t border-[var(--border-subtle)] pt-2 mt-2 text-[var(--text-secondary)]">
                   <div>Agent: {builtAgent.agentName}</div>
                   <div>ID: {builtAgent.agentId}</div>
                   <div>Status: {builtAgent.status}</div>
@@ -149,15 +155,17 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
           )}
           {buildStatus === "error" && (
             <div className="text-[var(--error-text)]">
-              <div>✕ Build failed</div>
-              {validationError && <div className="mt-2 whitespace-pre-wrap">{validationError}</div>}
+              <div className="flex items-center gap-1.5 font-medium">
+                <AlertCircleIcon size={13} /> Build failed
+              </div>
+              {validationError && <div className="mt-2 whitespace-pre-wrap text-[var(--error-text)] opacity-80">{validationError}</div>}
             </div>
           )}
         </div>
       )
     },
     {
-      id: "problems", label: "Problems", icon: "⚠️",
+      id: "problems", label: "Problems", icon: <AlertCircleIcon size={13} />,
       component: (
         <div className="p-4 h-full overflow-auto font-mono text-xs" style={{ background: "var(--bg-panel)", color: "var(--text-primary)" }}>
           {validationError ? (
@@ -166,12 +174,12 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
                 <span className="w-2 h-2 rounded-full bg-[var(--error)]" />
                 <span className="font-medium">1 problem found</span>
               </div>
-              <div className="p-2 rounded border border-[var(--error-border)] bg-[var(--error-bg)]">
+              <div className="p-2.5 rounded border border-[var(--error-border)] bg-[var(--error-bg)]">
                 <div className="flex items-start gap-2">
-                  <span className="text-[var(--error)] mt-0.5">✕</span>
+                  <AlertCircleIcon size={13} className="text-[var(--error)] mt-0.5 flex-shrink-0" />
                   <div>
                     <div className="text-[var(--error-text)] font-medium">Validation Error</div>
-                    <div className="text-[var(--text-muted)]">{validationError}</div>
+                    <div className="text-[var(--text-muted)] mt-0.5">{validationError}</div>
                   </div>
                 </div>
               </div>
@@ -182,7 +190,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
         </div>
       )
     },
-    { id: "sandbox-chat", label: "Sandbox Chat", icon: "💬", badge: builtAgent ? "●" : undefined, component: <SandboxChatPanel builtAgent={builtAgent} apiKey={apiKeys.find(k => k.id === "lyzr")?.keyValue || ""} onOpenDeployModal={onOpenDeployModal} /> },
+    { id: "sandbox-chat", label: "Sandbox Chat", icon: <MessageSquareIcon size={13} />, badge: builtAgent ? "active" : undefined, component: <SandboxChatPanel builtAgent={builtAgent} apiKey={apiKeys.find(k => k.id === "lyzr")?.keyValue || ""} onOpenDeployModal={onOpenDeployModal} /> },
   ];
 
   return (
@@ -198,14 +206,26 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
           items={activityItems}
           activeView={activeSidebarView}
           onViewChange={setActiveSidebarView}
+          showSidebar={showSidebar}
+          onToggleSidebar={() => setShowSidebar(!showSidebar)}
         />
 
-        {showSidebar && (
-          <>
-            <div style={{ width: 1, minWidth: 1, background: "var(--border-subtle)", margin: "8px 0" }} />
+        <div
+          className="flex-shrink-0 flex"
+          style={{ width: SIDEBAR_WIDTH, overflow: "hidden", position: "relative" }}
+        >
+          <div style={{ width: 1, minWidth: 1, background: "var(--border-subtle)", margin: "8px 0", flexShrink: 0 }} />
+          <div
+            className="flex-1 flex"
+            style={{
+              transform: showSidebar ? "translateX(0)" : "translateX(-100%)",
+              opacity: showSidebar ? 1 : 0,
+              transition: "transform 0.2s ease, opacity 0.15s ease",
+              minWidth: SIDEBAR_WIDTH - 1,
+            }}
+          >
             <Sidebar
               activeView={activeSidebarView}
-              width={sidebarWidth}
               builtAgent={builtAgent}
               apiKeys={apiKeys}
               onGenerateAgent={onGenerateAgent}
@@ -220,13 +240,8 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
               onDeleteAgent={onDeleteAgent}
               onClearHistory={onClearHistory}
             />
-            <Splitter
-              direction="vertical"
-              size={4}
-              onDrag={setSidebarWidth}
-            />
-          </>
-        )}
+          </div>
+        </div>
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden" style={{ minWidth: 0 }}>
           <EditorGroup
@@ -248,17 +263,15 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
             editorFontLigatures={editorFontLigatures}
           />
 
-          {showPanel && (
-            <Panel
-              tabs={panelTabs}
-              activeTabId={activePanelView}
-              onTabChange={setActivePanelView}
-              height={panelHeight}
-              onHeightChange={setPanelHeight}
-              minimized={false}
-              onMinimizeToggle={() => setShowPanel(false)}
-            />
-          )}
+          <Panel
+            tabs={panelTabs}
+            activeTabId={activePanelView}
+            onTabChange={setActivePanelView}
+            height={panelHeight}
+            onHeightChange={setPanelHeight}
+            minimized={!showPanel}
+            onMinimizeToggle={() => setShowPanel(!showPanel)}
+          />
         </div>
       </div>
 

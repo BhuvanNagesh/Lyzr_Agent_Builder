@@ -40,27 +40,27 @@ export const DeploymentModal: React.FC<DeploymentModalProps> = ({ isOpen, onClos
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(6px)" }} onClick={handleClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in" style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(6px)" }} onClick={handleClose}>
       <div
-        className="flex flex-col w-full"
+        className="flex flex-col w-full animate-slide-down"
         style={{
           maxWidth: 520,
           borderRadius: "var(--radius-xl)",
           background: "var(--bg-surface)",
-          border: "1px solid var(--border-subtle)",
+          border: "1px solid var(--border-default)",
           boxShadow: "var(--shadow-xl)",
           overflow: "hidden",
         }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--border-default)" }}>
           <div className="flex items-center gap-2.5">
             <div className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: "var(--radius-md)", background: "var(--accent-light)" }}>
               <Rocket size={16} style={{ color: "var(--brand)" }} />
             </div>
             <h3 className="text-sm font-bold m-0" style={{ color: "var(--text-primary)" }}>Deploy: {agentName}</h3>
           </div>
-          <button onClick={handleClose} className="btn-ghost btn-icon-sm">
+          <button onClick={handleClose} className="btn-ghost btn-icon-sm" aria-label="Close">
             <X size={15} />
           </button>
         </div>
@@ -71,7 +71,7 @@ export const DeploymentModal: React.FC<DeploymentModalProps> = ({ isOpen, onClos
               <p className="text-sm leading-relaxed m-0" style={{ color: "var(--text-secondary)" }}>
                 Confirm deploying <strong>{agentName}</strong> to a live production REST API endpoint.
               </p>
-              <div className="flex flex-col gap-2 px-4 py-3" style={{ borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)", background: "var(--bg-primary)" }}>
+              <div className="flex flex-col gap-2 px-4 py-3" style={{ borderRadius: "var(--radius-md)", border: "1px solid var(--border-default)", background: "var(--bg-primary)" }}>
                 {[
                   { label: "Environment", value: "Production (Live)" },
                   { label: "Backend", value: "Node.js Express Proxy" },
@@ -102,17 +102,17 @@ export const DeploymentModal: React.FC<DeploymentModalProps> = ({ isOpen, onClos
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Production API Key</span>
-                <div className="flex items-center justify-between px-3 py-2" style={{ borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", background: "var(--bg-primary)" }}>
+                <div className="flex items-center justify-between px-3 py-2" style={{ borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", background: "var(--bg-primary)" }}>
                   <code className="text-xs font-mono truncate" style={{ color: "var(--text-primary)" }}>{result.apiKey}</code>
                   <button onClick={copyKey} className="btn-ghost text-[10px] gap-1 px-2 py-1 flex-shrink-0">
-                    <Copy size={10} /> {copied ? "Copied!" : "Copy"}
+                    <Copy size={11} /> {copied ? "Copied!" : "Copy"}
                   </button>
                 </div>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>REST Endpoint URL</span>
-                <div className="px-3 py-2 overflow-hidden" style={{ borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", background: "var(--bg-primary)" }}>
+                <div className="px-3 py-2 overflow-hidden" style={{ borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", background: "var(--bg-primary)" }}>
                   <code className="text-xs font-mono break-all" style={{ color: "var(--text-muted)" }}>{result.endpointUrl}</code>
                 </div>
               </div>

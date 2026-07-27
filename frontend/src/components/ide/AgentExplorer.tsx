@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Plus, Play, Rocket, Trash2, RefreshCw, Folder, Bot, Zap, Key, Settings, ShieldCheck, Wifi } from "lucide-react";
+import React, { useState } from "react";
+import { Plus, Play, Rocket, Trash2, RefreshCw, Folder, Bot, Zap, Key, Settings, ShieldCheck, Wifi, ChevronRight } from "lucide-react";
 
 interface AgentExplorerProps {
   builtAgent: any;
@@ -48,30 +48,32 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
     }
   };
 
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+
   return (
-    <div className="flex flex-col h-full overflow-auto" style={{ padding: "8px", fontSize: "12px", gap: 12 }}>
-      <div className="flex items-center justify-between px-1">
-        <span style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.8px", color: "var(--text-muted)" }}>
+    <div className="flex flex-col h-full overflow-auto" style={{ padding: "6px 8px", fontSize: "12px", gap: 10 }}>
+      <div className="flex items-center justify-between px-1" style={{ minHeight: 28 }}>
+        <span style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.8px", color: "var(--text-muted)" }}>
           Agent Builder
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button onClick={onAddTab} className="btn-ghost btn-icon-sm" title="New File">
-            <Plus size={13} />
+            <Plus size={16} />
           </button>
           <button onClick={() => onGenerateAgent()} className="btn-ghost btn-icon-sm" title="Build Agent">
-            <Play size={13} />
+            <Play size={16} />
           </button>
           <button onClick={onDeployAgent} disabled={!builtAgent || buildStatus === "building"} className="btn-ghost btn-icon-sm" title="Deploy">
-            <Rocket size={13} />
+            <Rocket size={16} />
           </button>
         </div>
       </div>
 
       <div
-        className="flex flex-col gap-2 px-1.5 py-2"
+        className="flex flex-col gap-2 px-2 py-2.5"
         style={{ background: "var(--bg-tertiary)", borderRadius: "var(--radius-md)" }}
       >
-        <span style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--text-muted)" }}>
+        <span style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--text-muted)" }}>
           Current Agent
         </span>
         {builtAgent ? (
@@ -79,18 +81,18 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
             style={{
               background: "var(--bg-surface)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border-subtle)",
+              border: "1px solid var(--border-default)",
               padding: 10,
             }}
           >
             <div className="flex items-start gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "var(--accent-light)" }}>
-                <Bot size={14} style={{ color: "var(--brand)" }} />
+                <Bot size={15} style={{ color: "var(--brand)" }} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold truncate" style={{ color: "var(--text-primary)" }}>{builtAgent.agentName}</span>
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-medium capitalize" style={{ background: statusColor, color: "#fff" }}>
+                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold capitalize" style={{ background: statusColor, color: "#fff" }}>
                     {buildStatus}
                   </span>
                 </div>
@@ -107,7 +109,7 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
         ) : (
           <div className="flex flex-col items-center py-4 px-3 text-center gap-2">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "var(--bg-surface)" }}>
-              <Bot size={14} style={{ color: "var(--text-muted)" }} />
+              <Bot size={15} style={{ color: "var(--text-muted)" }} />
             </div>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>No active agent yet</span>
             <button onClick={onAddTab} className="btn-secondary text-[10px] px-3 py-1.5 gap-1.5" style={{ borderRadius: "var(--radius-sm)" }}>
@@ -117,39 +119,52 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
         )}
       </div>
 
-      <div className="flex-1 px-1.5 min-h-0 overflow-auto">
-        <div className="flex items-center justify-between mb-2">
-          <span style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--text-muted)" }}>
+      <div className="flex-1 px-2 min-h-0 overflow-auto">
+        <div className="flex items-center justify-between mb-2" style={{ minHeight: 22 }}>
+          <span style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--text-muted)" }}>
             Agent History
           </span>
           {registry.length > 0 && (
-            <button onClick={handleClearAll} className="btn-ghost text-[9px] px-1.5 py-0.5" style={{ color: "var(--text-muted)" }}>
-              Clear All
+            <button onClick={handleClearAll} className="btn-ghost text-[10px] font-semibold px-2 py-0.5 gap-1" style={{ color: "var(--text-muted)", borderRadius: "var(--radius-sm)" }}>
+              <Trash2 size={10} /> Clear All
             </button>
           )}
         </div>
         {registry.length === 0 ? (
-          <div className="text-[11px] py-3 text-center" style={{ color: "var(--text-muted)" }}>No history yet</div>
+          <div className="text-[11px] py-4 text-center" style={{ color: "var(--text-muted)" }}>No history yet</div>
         ) : (
           <div className="flex flex-col gap-1.5">
             {registry.slice().reverse().map((agent) => (
               <div
                 key={agent.agentId}
-                className="flex items-center gap-2 px-2.5 py-2 cursor-pointer transition-all duration-150"
+                className="flex items-center gap-2.5 px-2.5 py-2 cursor-pointer transition-all duration-150"
                 style={{
-                  background: "var(--bg-surface)",
+                  background: selectedAgentId === agent.agentId ? "var(--accent-light)" : "var(--bg-surface)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border-subtle)",
+                  border: `1px solid ${selectedAgentId === agent.agentId ? "var(--accent)" : "var(--border-subtle)"}`,
+                  boxShadow: selectedAgentId === agent.agentId ? "var(--shadow-sm)" : "none",
                 }}
-                onClick={() => handleLoadAgent(agent)}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--brand)"; e.currentTarget.style.boxShadow = "var(--shadow-sm)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border-subtle)"; e.currentTarget.style.boxShadow = "none"; }}
+                onClick={() => { setSelectedAgentId(agent.agentId); handleLoadAgent(agent); }}
+                onMouseEnter={e => {
+                  if (selectedAgentId !== agent.agentId) {
+                    e.currentTarget.style.borderColor = "var(--accent)";
+                    e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                    e.currentTarget.style.background = "var(--bg-hover)";
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (selectedAgentId !== agent.agentId) {
+                    e.currentTarget.style.borderColor = "var(--border-subtle)";
+                    e.currentTarget.style.boxShadow = "none";
+                    e.currentTarget.style.background = "var(--bg-surface)";
+                  }
+                }}
               >
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "var(--bg-tertiary)" }}>
-                  <Bot size={11} style={{ color: "var(--text-muted)" }} />
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: selectedAgentId === agent.agentId ? "var(--brand-bg)" : "var(--bg-tertiary)" }}>
+                  <Bot size={12} style={{ color: selectedAgentId === agent.agentId ? "var(--brand)" : "var(--text-muted)" }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[11px] font-medium truncate" style={{ color: "var(--text-primary)" }}>{agent.agentName}</div>
+                  <div className="text-[11px] font-semibold truncate" style={{ color: "var(--text-primary)" }}>{agent.agentName}</div>
                   <div className="text-[9px] font-mono truncate" style={{ color: "var(--text-muted)" }}>{agent.agentId}</div>
                 </div>
                 <button
@@ -160,7 +175,7 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
                   onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.color = "var(--error-text)"; }}
                   onMouseLeave={e => { e.currentTarget.style.opacity = "0.4"; e.currentTarget.style.color = "var(--text-muted)"; }}
                 >
-                  <Trash2 size={10} />
+                  <Trash2 size={11} />
                 </button>
               </div>
             ))}

@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import { Play, Copy, RotateCcw, AlertTriangle, CheckCircle, X, Plus, FileCode, FileText, Sparkles, Wand2 } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 
 export interface EditorTab {
   id: string;
@@ -51,6 +52,7 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
   editorFontFamily,
   editorFontLigatures,
 }) => {
+  const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [editorLoading, setEditorLoading] = useState(true);
   const editorRef = useRef<any>(null);
@@ -108,31 +110,25 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
     return (
       <div className="editor-splash flex items-center justify-center h-full">
         <div className="flex flex-col items-center text-center max-w-sm px-8">
-          <div className="w-16 h-16 rounded-xl bg-[var(--accent-light)] flex items-center justify-center mb-6 shadow-sm">
-            <Sparkles size={28} className="text-[var(--brand)]" />
+          <div className="w-16 h-16 rounded-xl bg-[var(--splash-accent)]/20 flex items-center justify-center mb-6 shadow-sm">
+            <Sparkles size={28} style={{ color: "var(--splash-accent)" }} />
           </div>
-          <h2 className="text-xl font-semibold mb-2" style={{ color: "rgba(255,255,255,0.9)" }}>
+          <h2 className="text-xl font-semibold mb-2 splash-heading">
             Build Your First Agent
           </h2>
-          <p className="text-sm mb-8" style={{ color: "rgba(255,255,255,0.5)" }}>
-            Create an AI agent powered by Lyzr ADK. Edit <code className="font-mono px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.7)" }}>agent.py</code>, configure settings, then deploy.
+          <p className="text-sm mb-8 splash-body">
+            Create an AI agent powered by Lyzr ADK. Edit <code className="splash-code font-mono px-1.5 py-0.5">agent.py</code>, configure settings, then deploy.
           </p>
           <button
             onClick={onAddTab}
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white border-none cursor-pointer transition-all duration-200"
-            style={{
-              background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
-              borderRadius: "var(--radius-md)",
-              boxShadow: "0 4px 14px rgba(99, 102, 241, 0.3)",
-            }}
-            onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 6px 20px rgba(99, 102, 241, 0.4)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-            onMouseLeave={e => { e.currentTarget.style.boxShadow = "0 4px 14px rgba(99, 102, 241, 0.3)"; e.currentTarget.style.transform = "translateY(0)"; }}
+            className="btn-primary px-6 py-3 text-sm gap-2"
+            style={{ borderRadius: "var(--radius-md)" }}
           >
             <Plus size={16} />
             Create a New Agent
           </button>
-          <p className="mt-6 text-xs" style={{ color: "rgba(255,255,255,0.3)" }}>
-            or press <kbd className="px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.08)", fontFamily: "var(--font-mono)" }}>Ctrl+N</kbd> to start
+          <p className="mt-6 text-xs splash-muted">
+            or press <kbd className="splash-code px-1.5 py-0.5" style={{ fontFamily: "var(--font-mono)" }}>Ctrl+N</kbd> to start
           </p>
         </div>
       </div>
@@ -143,18 +139,18 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
     return (
       <div className="editor-splash flex items-center justify-center h-full">
         <div className="flex flex-col items-center gap-4 text-center">
-          <FileCode size={40} style={{ opacity: 0.3, color: "rgba(255,255,255,0.3)" }} />
-          <span className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>Select a file from the sidebar to start editing</span>
+          <FileCode size={40} style={{ opacity: 0.3, color: "var(--splash-text-muted)" }} />
+          <span className="text-sm splash-muted">Select a file from the sidebar to start editing</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full" style={{ background: "var(--bg-editor)", borderRadius: "var(--radius-md)", overflow: "hidden", border: "1px solid var(--border-subtle)" }}>
+    <div className="flex flex-col h-full" style={{ background: "var(--bg-editor)", borderRadius: "var(--radius-md)", overflow: "hidden", border: "1px solid var(--border-default)" }}>
       <div
         className="flex items-center px-2"
-        style={{ height: "var(--editor-tab-height)", background: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-subtle)" }}
+        style={{ height: "var(--editor-tab-height)", background: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-default)" }}
       >
         <div className="flex items-center flex-1 min-w-0 overflow-x-auto gap-0">
           {tabs.map(tab => (
@@ -183,7 +179,7 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
 
       <div
         className="flex items-center justify-between px-4 py-2"
-        style={{ background: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-subtle)" }}
+        style={{ background: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-default)" }}
       >
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium truncate" style={{ maxWidth: 200, color: "var(--text-primary)" }}>{activeTab.label}</span>
@@ -200,10 +196,10 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
             </span>
           )}
           <button onClick={handleCopy} className="btn-ghost btn-icon-sm" title="Copy Code">
-            <Copy size={13} />
+            <Copy size={16} />
           </button>
           <button onClick={handleReset} className="btn-ghost btn-icon-sm" title="Reset to Template">
-            <RotateCcw size={13} />
+            <RotateCcw size={16} />
           </button>
           {activeTab.language === "python" && (
             <button
@@ -232,7 +228,7 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
           <div className="absolute inset-0 flex items-center justify-center" style={{ background: "var(--bg-editor)" }}>
             <div className="flex flex-col items-center gap-4">
               <div className="w-8 h-8 border-2 border-[var(--brand)] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>Loading editor...</span>
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>Loading editor...</span>
             </div>
           </div>
         )}
@@ -240,7 +236,7 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
           height="100%"
           defaultLanguage={activeTab.language}
           language={activeTab.language}
-          theme="vs-dark"
+          theme={theme === "dark" ? "vs-dark" : "vs"}
           value={activeTab.content}
           onMount={handleEditorMount}
           onChange={handleEditorChange}

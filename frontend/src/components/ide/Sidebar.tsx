@@ -6,7 +6,6 @@ import { SettingsView } from "./SettingsView";
 
 interface SidebarProps {
   activeView: "explorer" | "settings";
-  width: number;
   builtAgent: any;
   apiKeys: any[];
   onGenerateAgent: (code?: string) => void;
@@ -24,7 +23,6 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeView,
-  width,
   builtAgent,
   apiKeys,
   onGenerateAgent,
@@ -43,13 +41,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <div
       style={{
-        width: `${width}px`,
-        minWidth: "40px",
         display: "flex",
         flexDirection: "column",
         height: "100%",
         overflow: "hidden",
-        flexShrink: 0,
+        flex: 1,
         boxSizing: "border-box",
         padding: "8px 4px 8px 8px",
       }}

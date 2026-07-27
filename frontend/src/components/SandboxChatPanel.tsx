@@ -27,17 +27,28 @@ interface SandboxChatPanelProps {
 
 function generateDynamicPrompts(agent: SandboxChatPanelProps["builtAgent"]): string[] {
   if (!agent) return [];
-  const { config, agentName, role, status } = agent;
-  const goal = config?.goal || "Execute the assigned task";
+  const { config, agentName, role } = agent;
+  const goal = config?.goal || "";
   const instructions = config?.instructions || "";
   const model = config?.modelName || "LLM";
   const tools = config?.tools || [];
+  const provider = config?.provider || "";
+
   const prompts: string[] = [];
-  prompts.push(`${goal.slice(0, 60)}...`);
-  if (role) prompts.push(`What is your role: "${role.slice(0, 50)}..."?`);
-  if (tools.length > 0) prompts.push(`What tools are available: ${tools.slice(0, 3).join(", ")}${tools.length > 3 ? "..." : ""}?`);
-  if (instructions) prompts.push(`Explain your instructions: "${instructions.slice(0, 50)}..."`);
-  prompts.push(`Run a test with model ${model}`);
+
+  if (goal) prompts.push(goal.length > 80 ? `${goal.slice(0, 77)}...` : goal);
+  if (role) prompts.push(`Explain your role as "${agentName}"`);
+  if (tools.length > 0) {
+    const toolList = tools.join(", ");
+    prompts.push(`Use your ${toolList.length > 40 ? tools.slice(0, 2).join(" and ") + " tools" : toolList} to help me`);
+  }
+  if (instructions) {
+    const short = instructions.length > 60 ? `${instructions.slice(0, 57)}...` : instructions;
+    prompts.push(`Follow these instructions: "${short}"`);
+  }
+  prompts.push(`Run a test using ${provider ? `${provider} ` : ""}${model}`);
+  prompts.push(`Summarize what you can do and how you work`);
+
   return prompts.slice(0, 5);
 }
 
@@ -226,27 +237,37 @@ export const SandboxChatPanel: React.FC<SandboxChatPanelProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSendMessage} className="flex items-center gap-2 px-2 py-2" style={{ borderTop: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}>
+      <form onSubmit={handleSendMessage} className="flex items-center gap-2 px-3 py-3" style={{ borderTop: "1px solid var(--border-default)", background: "var(--bg-surface)" }}>
         <input type="file" id="chat-file-upload" multiple onChange={handleFileChange} className="hidden" />
         <label htmlFor="chat-file-upload" className="btn-ghost btn-icon-sm cursor-pointer flex-shrink-0" title="Attach files">
-          <Paperclip size={13} />
+          <Paperclip size={14} />
         </label>
-        <input
-          type="text"
-          value={inputPrompt}
-          onChange={(e) => setInputPrompt(e.target.value)}
-          placeholder={builtAgent ? `Test ${builtAgent.agentName}...` : "Build an agent first to test"}
-          disabled={isTyping}
-          className="flex-1 text-xs outline-none border-none"
-          style={{ background: "transparent", color: "var(--text-primary)", padding: "6px 0" }}
-        />
+        <div className="flex-1 relative" style={{ minWidth: 0 }}>
+          <input
+            type="text"
+            value={inputPrompt}
+            onChange={(e) => setInputPrompt(e.target.value)}
+            placeholder={builtAgent ? `Test ${builtAgent.agentName}...` : "Build an agent first to test"}
+            disabled={isTyping}
+            className="w-full text-xs outline-none transition-all duration-150"
+            style={{
+              background: "var(--input-bg)",
+              color: "var(--text-primary)",
+              border: "1.5px solid var(--input-border)",
+              borderRadius: "var(--radius-sm)",
+              padding: "8px 36px 8px 12px",
+            }}
+            onFocus={e => { e.currentTarget.style.borderColor = "var(--input-focus-border)"; e.currentTarget.style.boxShadow = "0 0 0 3px var(--accent-glow)"; }}
+            onBlur={e => { e.currentTarget.style.borderColor = "var(--input-border)"; e.currentTarget.style.boxShadow = "none"; }}
+          />
+        </div>
         <button
           type="submit"
           disabled={!inputPrompt.trim() && attachedFiles.length === 0 || isTyping}
-          className="btn-primary btn-icon-sm flex-shrink-0"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="btn-primary flex items-center justify-center flex-shrink-0"
+          style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", padding: 0 }}
         >
-          <Send size={13} />
+          <Send size={15} />
         </button>
       </form>
     </div>

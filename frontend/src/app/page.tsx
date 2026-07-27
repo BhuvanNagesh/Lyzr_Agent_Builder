@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IDELayout } from "@/components/ide/IDELayout";
 import { DeploymentModal } from "@/components/DeploymentModal";
+import { TerminalPanel, LogEntry } from "@/components/TerminalPanel";
 import { generatePythonDSL, validateAST } from "@/utils/dslGenerator";
 import { generateAgentWithBackend } from "@/utils/apiClient";
 import { AgentConfig } from "@/components/VisualBuilder";
@@ -66,11 +67,16 @@ export default function AgentBuilderPage() {
   } | null>(null);
   const [registry, setRegistry] = useState<AgentRecord[]>([]);
   const [isDeployOpen, setIsDeployOpen] = useState(false);
+  const [terminalLogs, setTerminalLogs] = useState<LogEntry[]>([]);
+  const addLog = useCallback((text: string, level: LogEntry["level"] = "info") => {
+    const now = new Date();
+    const ts = now.toLocaleTimeString("en-US", { hour12: false });
+    setTerminalLogs(prev => [...prev, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, timestamp: ts, text, level }]);
+  }, []);
 
   const [activeSidebarView, setActiveSidebarView] = useState<"explorer" | "settings">("explorer");
-  const [activePanelView, setActivePanelView] = useState<string>("sandbox-chat");
-  const [sidebarWidth, setSidebarWidth] = useState(729);
-  const [panelHeight, setPanelHeight] = useState(370);
+  const [activePanelView, setActivePanelView] = useState<string>("terminal");
+  const [panelHeight, setPanelHeight] = useState(1000);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showPanel, setShowPanel] = useState(true);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -121,16 +127,21 @@ export default function AgentBuilderPage() {
   const handleGenerate = useCallback(async (content?: string) => {
     const source = content ?? editorContentRef.current ?? pythonCode;
     const err = validateAST(source);
-    if (err) { setValidationError(err); return; }
+    if (err) { setValidationError(err); setActivePanelView("terminal"); addLog(`Validation failed: ${err}`, "error"); return; }
+    addLog("Build started — validating agent specification...", "info");
     setPythonCode(source);
     setBuildStatus("building");
     setValidationError(null);
+    addLog("AST validation passed. Sending to Lyzr platform...", "info");
     let response;
     try {
       response = await generateAgentWithBackend(source, lyzrApiKey);
+      addLog("Backend response received.", "success");
     } catch {
       setBuildStatus("error");
-      setValidationError("Cannot reach backend server at localhost:5000. Make sure the Express server is running.");
+      const msg = "Cannot reach backend server at localhost:5000. Make sure the Express server is running.";
+      setValidationError(msg);
+      addLog(msg, "error");
       return;
     }
     if (response?.success) {
@@ -149,11 +160,18 @@ export default function AgentBuilderPage() {
       const updated = [record, ...registry.filter((r) => r.agentId !== record.agentId)];
       setRegistry(updated);
       saveRegistry(updated);
+      addLog(`Agent "${record.agentName}" built successfully (ID: ${record.agentId})`, "success");
+      addLog(`Status: ${record.status}`, "info");
+      addLog(`Provider: ${record.provider} | Model: ${record.model}`, "info");
+      addLog("Build complete. You can now deploy or test your agent.", "system");
+      setActivePanelView("terminal");
     } else {
       setBuildStatus("error");
-      setValidationError(response?.error || "Backend error generating agent.");
+      const errMsg = response?.error || "Backend error generating agent.";
+      setValidationError(errMsg);
+      addLog(`Build failed: ${errMsg}`, "error");
     }
-  }, [pythonCode, lyzrApiKey, config, registry]);
+  }, [pythonCode, lyzrApiKey, config, registry, addLog]);
 
   const handleResetCode = useCallback(() => {
     const code = generatePythonDSL(config, apiKeys);
@@ -172,6 +190,10 @@ export default function AgentBuilderPage() {
     setEditorTabs(prev => prev.map(t => t.id === activeTabId ? { ...t, content: code, dirty: true } : t));
   }, [config, activeTabId]);
 
+  const handleClearTerminal = useCallback(() => {
+    setTerminalLogs([]);
+  }, []);
+
   const handleNewAgent = useCallback(() => {
     setConfig(INITIAL_CONFIG);
     setApiKeys(DEFAULT_KEY_ITEMS);
@@ -181,6 +203,7 @@ export default function AgentBuilderPage() {
     setValidationError(validateAST(code));
     setBuildStatus("idle");
     setBuiltAgent(null);
+    setTerminalLogs([]);
     const newTabId = `agent-${Date.now()}`;
     setEditorTabs([
       {
@@ -290,8 +313,6 @@ export default function AgentBuilderPage() {
         setActiveSidebarView={setActiveSidebarView}
         activePanelView={activePanelView}
         setActivePanelView={setActivePanelView}
-        sidebarWidth={sidebarWidth}
-        setSidebarWidth={setSidebarWidth}
         panelHeight={panelHeight}
         setPanelHeight={setPanelHeight}
         showSidebar={showSidebar}
@@ -325,6 +346,8 @@ export default function AgentBuilderPage() {
         registry={registry}
         onDeleteAgent={handleDeleteAgent}
         onClearHistory={handleClearHistory}
+        terminalLogs={terminalLogs}
+        onClearTerminal={handleClearTerminal}
       />
       <DeploymentModal
         isOpen={isDeployOpen}

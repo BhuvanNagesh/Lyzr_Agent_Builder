@@ -4,7 +4,7 @@ import React from "react";
 
 export interface ActivityBarItem {
   id: "explorer" | "settings";
-  icon: string;
+  icon: React.ReactNode;
   tooltip: string;
   badge?: string;
 }
@@ -13,9 +13,11 @@ interface ActivityBarProps {
   items: ActivityBarItem[];
   activeView: "explorer" | "settings";
   onViewChange: (view: "explorer" | "settings") => void;
+  showSidebar: boolean;
+  onToggleSidebar: () => void;
 }
 
-export const ActivityBar: React.FC<ActivityBarProps> = ({ items, activeView, onViewChange }) => {
+export const ActivityBar: React.FC<ActivityBarProps> = ({ items, activeView, onViewChange, showSidebar, onToggleSidebar }) => {
   return (
     <div
       className="flex flex-col"
@@ -38,8 +40,15 @@ export const ActivityBar: React.FC<ActivityBarProps> = ({ items, activeView, onV
           <ActivityBarButton
             key={item.id}
             item={item}
-            isActive={activeView === item.id}
-            onClick={() => onViewChange(item.id)}
+            isActive={activeView === item.id && showSidebar}
+            onClick={() => {
+              if (showSidebar && activeView === item.id) {
+                onToggleSidebar();
+              } else {
+                onViewChange(item.id);
+                if (!showSidebar) onToggleSidebar();
+              }
+            }}
           />
         ))}
       </div>
@@ -85,7 +94,7 @@ function ActivityBarButton({ item, isActive, onClick }: { item: ActivityBarItem;
       aria-label={item.tooltip}
       aria-pressed={isActive}
     >
-      <span>{item.icon}</span>
+      {item.icon}
       {item.badge && (
         <span
           style={{
