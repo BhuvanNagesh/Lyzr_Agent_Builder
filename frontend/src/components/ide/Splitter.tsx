@@ -53,12 +53,23 @@ export const Splitter: React.FC<SplitterProps> = ({
       document.body.classList.remove("is-dragging-splitter");
     };
 
+    const handleBlur = () => {
+      dragRef.current = null;
+      setDragging(false);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      document.body.classList.remove("is-dragging-splitter");
+    };
+
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", handleBlur);
 
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("blur", handleBlur);
+      document.body.classList.remove("is-dragging-splitter");
     };
   }, [dragging, direction, minSize, onDrag]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { ActivityBar } from "./ActivityBar";
 import { Sidebar } from "./Sidebar";
 import { EditorGroup } from "./EditorGroup";
@@ -28,6 +28,7 @@ interface IDELayoutProps {
   activeTabId: string | null;
   setActiveTabId: (id: string | null) => void;
   addTab: () => void;
+  onCreateProject: () => void;
   closeTab: (id: string, e?: React.MouseEvent) => void;
   updateTab: (id: string, updates: Partial<EditorTab>) => void;
   resetTab: (id: string) => void;
@@ -40,6 +41,7 @@ interface IDELayoutProps {
   onNewAgent: () => void;
   onOpenDeployModal: () => void;
   onChangeKeys: (keys: any[]) => void;
+  onOpenWizard: () => void;
   lyzrConnected: boolean;
   buildStatus: "idle" | "building" | "success" | "error";
   validationError: string | null;
@@ -53,6 +55,9 @@ interface IDELayoutProps {
   onClearHistory: () => void;
   terminalLogs: LogEntry[];
   onClearTerminal: () => void;
+  inlineWizardProject: any;
+  onInlineWizardClose: () => void;
+  onInlineWizardComplete: (code: string) => void;
 }
 
 const SIDEBAR_WIDTH = 620;
@@ -72,6 +77,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
   activeTabId,
   setActiveTabId,
   addTab,
+  onCreateProject,
   closeTab,
   updateTab,
   resetTab,
@@ -82,6 +88,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
   onOpenApiKeys,
   onOpenSettings,
   onNewAgent,
+  onOpenWizard,
   onOpenDeployModal,
   onChangeKeys,
   lyzrConnected,
@@ -97,6 +104,9 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
   onClearHistory,
   terminalLogs,
   onClearTerminal,
+  inlineWizardProject,
+  onInlineWizardClose,
+  onInlineWizardComplete,
 }) => {
   const layoutRef = useRef<HTMLDivElement>(null);
 
@@ -122,12 +132,12 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showSidebar, showPanel, setCommandPaletteOpen, setShowSidebar, setShowPanel]);
 
-  const activityItems: { id: "explorer" | "settings"; icon: React.ReactNode; tooltip: string; badge?: string }[] = [
+  const activityItems = useMemo<{ id: "explorer" | "settings"; icon: React.ReactNode; tooltip: string; badge?: string }[]>(() => [
     { id: "explorer", icon: <FolderIcon size={18} />, tooltip: "Explorer (Ctrl+Shift+E)", badge: builtAgent ? "1" : undefined },
     { id: "settings", icon: <SettingsIcon size={18} />, tooltip: "Settings (Ctrl+,)" },
-  ];
+  ], [builtAgent]);
 
-  const panelTabs = [
+  const panelTabs = useMemo(() => [
     { id: "terminal", label: "Terminal", icon: <TerminalIcon size={13} />, component: <TerminalPanel logs={terminalLogs} onClear={onClearTerminal} /> },
     {
       id: "output", label: "Output", icon: <TerminalIcon size={13} />,
@@ -191,7 +201,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
       )
     },
     { id: "sandbox-chat", label: "Sandbox Chat", icon: <MessageSquareIcon size={13} />, badge: builtAgent ? "active" : undefined, component: <SandboxChatPanel builtAgent={builtAgent} apiKey={apiKeys.find(k => k.id === "lyzr")?.keyValue || ""} onOpenDeployModal={onOpenDeployModal} /> },
-  ];
+  ], [builtAgent, terminalLogs, onClearTerminal, buildStatus, validationError, apiKeys, onOpenDeployModal]);
 
   return (
     <div
@@ -212,16 +222,22 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
 
         <div
           className="flex-shrink-0 flex"
-          style={{ width: SIDEBAR_WIDTH, overflow: "hidden", position: "relative" }}
+          style={{
+            width: showSidebar ? SIDEBAR_WIDTH : 0,
+            overflow: "hidden",
+            position: "relative",
+            transition: "width 0.2s ease",
+            minWidth: 0,
+          }}
         >
           <div style={{ width: 1, minWidth: 1, background: "var(--border-subtle)", margin: "8px 0", flexShrink: 0 }} />
           <div
             className="flex-1 flex"
             style={{
-              transform: showSidebar ? "translateX(0)" : "translateX(-100%)",
-              opacity: showSidebar ? 1 : 0,
-              transition: "transform 0.2s ease, opacity 0.15s ease",
               minWidth: SIDEBAR_WIDTH - 1,
+              width: SIDEBAR_WIDTH - 1,
+              opacity: showSidebar ? 1 : 0,
+              transition: "opacity 0.15s ease",
             }}
           >
             <Sidebar
@@ -239,6 +255,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
               registry={registry}
               onDeleteAgent={onDeleteAgent}
               onClearHistory={onClearHistory}
+              onOpenWizard={onOpenWizard}
             />
           </div>
         </div>
@@ -251,6 +268,7 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
             onTabClose={closeTab}
             onTabSave={updateTab}
             onAddTab={addTab}
+            onCreateProject={onCreateProject}
             onResetTab={resetTab}
             builtAgent={builtAgent}
             apiKeys={apiKeys}
@@ -261,6 +279,9 @@ export const IDELayout: React.FC<IDELayoutProps> = ({
             editorFontSize={editorFontSize}
             editorFontFamily={editorFontFamily}
             editorFontLigatures={editorFontLigatures}
+            inlineWizardProject={inlineWizardProject}
+            onInlineWizardClose={onInlineWizardClose}
+            onInlineWizardComplete={onInlineWizardComplete}
           />
 
           <Panel

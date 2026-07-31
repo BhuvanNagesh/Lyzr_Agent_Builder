@@ -2,8 +2,10 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
-import { Play, Copy, RotateCcw, AlertTriangle, CheckCircle, X, Plus, FileCode, FileText, Sparkles, Wand2 } from "lucide-react";
+import { Copy, RotateCcw, AlertTriangle, CheckCircle, X, Plus, FileCode, Wand2, Sparkles } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
+import { InlineStepWizard } from "./InlineStepWizard";
+import type { AgentProject } from "@/lib/wizard/types";
 
 export interface EditorTab {
   id: string;
@@ -24,6 +26,7 @@ interface EditorGroupProps {
   onTabClose: (id: string, e?: React.MouseEvent) => void;
   onTabSave: (id: string, updates: Partial<EditorTab>) => void;
   onAddTab: () => void;
+  onCreateProject: () => void;
   onResetTab: (id: string) => void;
   onGenerateAgent: (code: string) => void;
   buildStatus: "idle" | "building" | "success" | "error";
@@ -34,6 +37,9 @@ interface EditorGroupProps {
   editorFontSize: number;
   editorFontFamily: string;
   editorFontLigatures: boolean;
+  inlineWizardProject: AgentProject | null;
+  onInlineWizardClose: () => void;
+  onInlineWizardComplete: (code: string) => void;
 }
 
 export const EditorGroup: React.FC<EditorGroupProps> = ({
@@ -43,14 +49,19 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
   onTabClose,
   onTabSave,
   onAddTab,
+  onCreateProject,
   onResetTab,
   onGenerateAgent,
   buildStatus,
   validationError,
   apiKey,
+  apiKeys,
   editorFontSize,
   editorFontFamily,
   editorFontLigatures,
+  inlineWizardProject,
+  onInlineWizardClose,
+  onInlineWizardComplete,
 }) => {
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -107,6 +118,18 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
   }, [activeTab]);
 
   if (!mounted || tabs.length === 0) {
+    if (inlineWizardProject) {
+      return (
+        <div className="flex flex-col h-full overflow-auto" style={{ background: "var(--bg-primary)" }}>
+          <InlineStepWizard
+            project={inlineWizardProject}
+            onClose={onInlineWizardClose}
+            onCodeGenerated={onInlineWizardComplete}
+            apiKeys={apiKeys}
+          />
+        </div>
+      );
+    }
     return (
       <div className="editor-splash flex items-center justify-center h-full">
         <div className="flex flex-col items-center text-center max-w-sm px-8">
@@ -117,18 +140,18 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
             Build Your First Agent
           </h2>
           <p className="text-sm mb-8 splash-body">
-            Create an AI agent powered by Lyzr ADK. Edit <code className="splash-code font-mono px-1.5 py-0.5">agent.py</code>, configure settings, then deploy.
+            Create an AI agent powered by Lyzr ADK. Configure all steps, then deploy.
           </p>
           <button
-            onClick={onAddTab}
+            onClick={onCreateProject}
             className="btn-primary px-6 py-3 text-sm gap-2"
             style={{ borderRadius: "var(--radius-md)" }}
           >
-            <Plus size={16} />
-            Create a New Agent
+            <Sparkles size={16} />
+            Create New Project
           </button>
           <p className="mt-6 text-xs splash-muted">
-            or press <kbd className="splash-code px-1.5 py-0.5" style={{ fontFamily: "var(--font-mono)" }}>Ctrl+N</kbd> to start
+            or create a new agent project to get started
           </p>
         </div>
       </div>
@@ -136,11 +159,38 @@ export const EditorGroup: React.FC<EditorGroupProps> = ({
   }
 
   if (!activeTab) {
+    if (inlineWizardProject) {
+      return (
+        <div className="flex flex-col h-full overflow-auto" style={{ background: "var(--bg-primary)" }}>
+          <InlineStepWizard
+            project={inlineWizardProject}
+            onClose={onInlineWizardClose}
+            onCodeGenerated={onInlineWizardComplete}
+            apiKeys={apiKeys}
+          />
+        </div>
+      );
+    }
     return (
       <div className="editor-splash flex items-center justify-center h-full">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <FileCode size={40} style={{ opacity: 0.3, color: "var(--splash-text-muted)" }} />
-          <span className="text-sm splash-muted">Select a file from the sidebar to start editing</span>
+        <div className="flex flex-col items-center text-center max-w-sm px-8">
+          <div className="w-16 h-16 rounded-xl bg-[var(--splash-accent)]/20 flex items-center justify-center mb-6 shadow-sm">
+            <Sparkles size={28} style={{ color: "var(--splash-accent)" }} />
+          </div>
+          <h2 className="text-xl font-semibold mb-2 splash-heading">
+            Build Your First Agent
+          </h2>
+          <p className="text-sm mb-8 splash-body">
+            Create an AI agent powered by Lyzr ADK. Configure all steps, then deploy.
+          </p>
+          <button
+            onClick={onCreateProject}
+            className="btn-primary px-6 py-3 text-sm gap-2"
+            style={{ borderRadius: "var(--radius-md)" }}
+          >
+            <Sparkles size={16} />
+            Create New Project
+          </button>
         </div>
       </div>
     );

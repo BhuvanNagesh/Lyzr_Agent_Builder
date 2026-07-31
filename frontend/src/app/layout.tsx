@@ -14,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <body className="h-full w-full m-0 p-0 bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans">
+      <body className="h-full w-full m-0 p-0 bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans" suppressHydrationWarning>
         <ThemeProvider>
           {children}
         </ThemeProvider>

@@ -36,23 +36,7 @@ export const Panel: React.FC<PanelProps> = ({
   minimized,
   onMinimizeToggle,
 }) => {
-  const [dragging, setDragging] = useState(false);
-
-  useEffect(() => {
-    if (dragging) {
-      const handleMouseMove = (e: MouseEvent) => {
-        const newHeight = window.innerHeight - e.clientY;
-        onHeightChange(Math.max(40, newHeight));
-      };
-      const handleMouseUp = () => setDragging(false);
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        window.removeEventListener("mousemove", handleMouseMove);
-        window.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [dragging, onHeightChange]);
+  // Height is fixed — no resize dragging
 
   if (minimized) {
     return (
@@ -89,12 +73,6 @@ export const Panel: React.FC<PanelProps> = ({
         overflow: "hidden",
       }}
     >
-      <div
-        className="resize-handle flex items-center justify-center h-2 cursor-ns-resize select-none flex-shrink-0"
-        onMouseDown={() => setDragging(true)}
-        style={{ background: "transparent" }}
-      />
-
       <div className="flex items-center px-3 pt-1 gap-0.5 flex-shrink-0" style={{ background: "var(--bg-panel)" }}>
         {tabs.map((tab) => (
           <button

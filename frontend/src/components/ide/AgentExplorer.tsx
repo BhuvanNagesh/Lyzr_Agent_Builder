@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Play, Rocket, Trash2, RefreshCw, Folder, Bot, Zap, Key, Settings, ShieldCheck, Wifi, ChevronRight } from "lucide-react";
+import { Plus, Play, Rocket, Trash2, Folder, Bot, Zap, Key, Settings, ShieldCheck, Wifi, Sparkles } from "lucide-react";
 
 interface AgentExplorerProps {
   builtAgent: any;
@@ -9,6 +9,7 @@ interface AgentExplorerProps {
   onDeployAgent: () => void;
   onOpenApiKeys: () => void;
   onAddTab: () => void;
+  onOpenWizard: () => void;
   lyzrConnected: boolean;
   buildStatus: "idle" | "building" | "success" | "error";
   registry: any[];
@@ -22,6 +23,7 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
   onDeployAgent,
   onOpenApiKeys,
   onAddTab,
+  onOpenWizard,
   lyzrConnected,
   buildStatus,
   registry,
@@ -57,8 +59,8 @@ export const AgentExplorer: React.FC<AgentExplorerProps> = ({
           Agent Builder
         </span>
         <div className="flex items-center gap-0.5">
-          <button onClick={onAddTab} className="btn-ghost btn-icon-sm" title="New File">
-            <Plus size={16} />
+          <button onClick={onOpenWizard} className="btn-ghost btn-icon-sm" title="Open Agent Wizard" style={{ color: "var(--brand)" }}>
+            <Sparkles size={16} />
           </button>
           <button onClick={() => onGenerateAgent()} className="btn-ghost btn-icon-sm" title="Build Agent">
             <Play size={16} />

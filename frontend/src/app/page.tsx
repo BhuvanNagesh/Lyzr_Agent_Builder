@@ -4,30 +4,14 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IDELayout } from "@/components/ide/IDELayout";
 import { DeploymentModal } from "@/components/DeploymentModal";
 import { TerminalPanel, LogEntry } from "@/components/TerminalPanel";
-import { generatePythonDSL, validateAST } from "@/utils/dslGenerator";
-import { generateAgentWithBackend } from "@/utils/apiClient";
-import { AgentConfig } from "@/components/VisualBuilder";
+import { generateAgentWithBackend, validateDSLWithBackend } from "@/utils/apiClient";
 import { ApiKeyItem, DEFAULT_KEY_ITEMS } from "@/components/ApiKeyManager";
 import { AgentRecord } from "@/components/AgentRegistry";
-import { FileCode, Play, Bot, Terminal, Rocket, Settings, Key, ChevronRight, ChevronDown, Plus, Trash2, FileCode as FileCodeIcon, RefreshCw } from "lucide-react";
-
-const INITIAL_CONFIG: AgentConfig = {
-  agentName: "Medical Report Assistant",
-  agentTypes: ["rag_agent", "tool_agent"],
-  role: "You are a careful clinical assistant analyzing patient reports.",
-  goal: "Examine uploaded medical reports and provide evidence-backed explanations.",
-  instructions: "Answer professionally. Never invent diagnoses or medications. If confidence is under 70%, advise consulting a qualified physician.",
-  outputFormat: "markdown",
-  confidenceThreshold: 70,
-  provider: "openai",
-  modelName: "gpt-4o",
-  temperature: 0.2,
-  memoryEnabled: true,
-  shortTermMemory: true,
-  longTermMemory: false,
-  tools: ["document_retriever", "pdf_parser", "qdrant_vector_db"],
-  guardrails: ["prompt_injection_protection", "pii_masking"],
-};
+import { AgentWizard } from "@/components/wizard/AgentWizard";
+import { Bot, Terminal, Rocket, Settings, Key, ChevronRight, ChevronDown, Trash2, RefreshCw, FileCode } from "lucide-react";
+import { ProjectCreateDialog } from "@/components/wizard/ProjectCreateDialog";
+import type { AgentProject } from "@/lib/wizard/types";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const REGISTRY_KEY = "hidevs_agent_registry";
 
@@ -57,13 +41,12 @@ interface EditorTab {
 }
 
 export default function AgentBuilderPage() {
-  const [config, setConfig] = useState<AgentConfig>(INITIAL_CONFIG);
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(DEFAULT_KEY_ITEMS);
-  const [pythonCode, setPythonCode] = useState<string>(() => generatePythonDSL(INITIAL_CONFIG, DEFAULT_KEY_ITEMS));
-  const [validationError, setValidationError] = useState<string | null>(validateAST(pythonCode));
+  const [pythonCode, setPythonCode] = useState<string>("");
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [buildStatus, setBuildStatus] = useState<"idle" | "building" | "success" | "error">("idle");
   const [builtAgent, setBuiltAgent] = useState<{
-    agentId: string; agentName: string; role: string; status: string; config: AgentConfig;
+    agentId: string; agentName: string; role: string; status: string; config: any;
   } | null>(null);
   const [registry, setRegistry] = useState<AgentRecord[]>([]);
   const [isDeployOpen, setIsDeployOpen] = useState(false);
@@ -75,11 +58,18 @@ export default function AgentBuilderPage() {
   }, []);
 
   const [activeSidebarView, setActiveSidebarView] = useState<"explorer" | "settings">("explorer");
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [inlineWizardProject, setInlineWizardProject] = useState<AgentProject | null>(null);
   const [activePanelView, setActivePanelView] = useState<string>("terminal");
-  const [panelHeight, setPanelHeight] = useState(1000);
-  const [showSidebar, setShowSidebar] = useState(true);
-  const [showPanel, setShowPanel] = useState(true);
+  const [panelHeight, setPanelHeight] = useState(800);
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [showPanel, setShowPanel] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const showWizardRef = useRef(showWizard);
+  showWizardRef.current = showWizard;
+  const [wizardMountKey, setWizardMountKey] = useState(0);
+  const [wizardProjectId, setWizardProjectId] = useState<string | null>(null);
 
   const [editorTabs, setEditorTabs] = useState<EditorTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -124,9 +114,24 @@ export default function AgentBuilderPage() {
     };
   }, []);
 
+  const validateWithBackend = async (code: string): Promise<string | null> => {
+    try {
+      const res = await fetch("http://localhost:5000/api/validate-dsl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!data.valid) return data.error || "Validation failed";
+      return null;
+    } catch {
+      return "Cannot reach backend server at localhost:5000. Make sure the Express server is running.";
+    }
+  };
+
   const handleGenerate = useCallback(async (content?: string) => {
     const source = content ?? editorContentRef.current ?? pythonCode;
-    const err = validateAST(source);
+    const err = await validateWithBackend(source);
     if (err) { setValidationError(err); setActivePanelView("terminal"); addLog(`Validation failed: ${err}`, "error"); return; }
     addLog("Build started — validating agent specification...", "info");
     setPythonCode(source);
@@ -149,17 +154,35 @@ export default function AgentBuilderPage() {
       const record: AgentRecord = {
         agentId: response.agentId,
         agentName: response.agentName || "Custom Agent",
-        role: response.agentRole || config.role,
+        role: response.agentRole || "",
         status: response.status || "Active & Ready",
-        provider: response.agentProvider || config.provider,
-        model: response.agentModel || config.modelName,
+        provider: response.agentProvider || "",
+        model: response.agentModel || "",
         createdAt: new Date().toISOString(),
-        config: { ...config },
+        config: {
+          agentName: response.agentName || "Custom Agent",
+          agentTypes: [],
+          role: response.agentRole || "",
+          goal: "",
+          instructions: "",
+          outputFormat: "markdown",
+          confidenceThreshold: 70,
+          provider: response.agentProvider || "",
+          modelName: response.agentModel || "",
+          temperature: 0.7,
+          memoryEnabled: false,
+          shortTermMemory: false,
+          longTermMemory: false,
+          tools: [],
+          guardrails: [],
+        },
       };
       setBuiltAgent(record);
-      const updated = [record, ...registry.filter((r) => r.agentId !== record.agentId)];
-      setRegistry(updated);
-      saveRegistry(updated);
+      setRegistry(prev => {
+        const updated = [record, ...prev.filter((r) => r.agentId !== record.agentId)];
+        saveRegistry(updated);
+        return updated;
+      });
       addLog(`Agent "${record.agentName}" built successfully (ID: ${record.agentId})`, "success");
       addLog(`Status: ${record.status}`, "info");
       addLog(`Provider: ${record.provider} | Model: ${record.model}`, "info");
@@ -171,36 +194,20 @@ export default function AgentBuilderPage() {
       setValidationError(errMsg);
       addLog(`Build failed: ${errMsg}`, "error");
     }
-  }, [pythonCode, lyzrApiKey, config, registry, addLog]);
-
-  const handleResetCode = useCallback(() => {
-    const code = generatePythonDSL(config, apiKeys);
-    setPythonCode(code);
-    editorContentRef.current = code;
-    setValidationError(validateAST(code));
-    setEditorTabs(prev => prev.map(t => t.id === activeTabId ? { ...t, content: code, dirty: false } : t));
-  }, [config, apiKeys, activeTabId]);
+  }, [pythonCode, lyzrApiKey, addLog]);
 
   const handleKeysChange = useCallback((updatedKeys: ApiKeyItem[]) => {
     setApiKeys(updatedKeys);
-    const code = generatePythonDSL(config, updatedKeys);
-    setPythonCode(code);
-    setValidationError(validateAST(code));
-    editorContentRef.current = code;
-    setEditorTabs(prev => prev.map(t => t.id === activeTabId ? { ...t, content: code, dirty: true } : t));
-  }, [config, activeTabId]);
+  }, []);
 
   const handleClearTerminal = useCallback(() => {
     setTerminalLogs([]);
   }, []);
 
   const handleNewAgent = useCallback(() => {
-    setConfig(INITIAL_CONFIG);
-    setApiKeys(DEFAULT_KEY_ITEMS);
-    const code = generatePythonDSL(INITIAL_CONFIG, DEFAULT_KEY_ITEMS);
-    setPythonCode(code);
-    editorContentRef.current = code;
-    setValidationError(validateAST(code));
+    setPythonCode("");
+    editorContentRef.current = "";
+    setValidationError(null);
     setBuildStatus("idle");
     setBuiltAgent(null);
     setTerminalLogs([]);
@@ -209,8 +216,8 @@ export default function AgentBuilderPage() {
       {
         id: newTabId,
         label: "agent.py",
-        icon: <FileCodeIcon size={14} />,
-        content: code,
+        icon: <FileCode size={14} />,
+        content: "",
         language: "python",
         dirty: false,
         readOnly: false,
@@ -225,15 +232,94 @@ export default function AgentBuilderPage() {
   }, [builtAgent]);
 
   const handleDeleteAgent = useCallback((agentId: string) => {
-    const updated = registry.filter(r => r.agentId !== agentId);
-    setRegistry(updated);
-    saveRegistry(updated);
-  }, [registry]);
+    setRegistry(prev => {
+      const updated = prev.filter(r => r.agentId !== agentId);
+      saveRegistry(updated);
+      return updated;
+    });
+  }, []);
 
   const handleClearHistory = useCallback(() => {
     setRegistry([]);
     saveRegistry([]);
   }, []);
+
+  const handleCreateProject = useCallback(() => {
+    setShowCreateDialog(true);
+  }, []);
+
+  const handleProjectCreated = useCallback((project: AgentProject) => {
+    console.log('[Page] Project created:', project.id);
+    setInlineWizardProject(project);
+    setShowSidebar(false);
+    setShowPanel(false);
+  }, []);
+
+  const handleInlineWizardClose = useCallback(() => {
+    setInlineWizardProject(null);
+  }, []);
+
+  const handleInlineWizardComplete = useCallback((code: string) => {
+    setInlineWizardProject(null);
+    setPythonCode(code);
+    editorContentRef.current = code;
+    const existingTab = editorTabs.find(t => t.label === "agent.py" && !t.readOnly);
+    if (existingTab) {
+      setEditorTabs(prev => prev.map(t => t.id === existingTab.id ? { ...t, content: code, dirty: false } : t));
+      setActiveTabId(existingTab.id);
+    } else {
+      const newTab: EditorTab = {
+        id: `agent-${Date.now()}`,
+        label: "agent.py",
+        icon: <FileCode size={14} className="text-[var(--brand)]" />,
+        content: code,
+        language: "python",
+        dirty: false,
+        readOnly: false,
+      };
+      setEditorTabs(prev => [...prev, newTab]);
+      setActiveTabId(newTab.id);
+    }
+    setActivePanelView("sandbox-chat");
+  }, [editorTabs]);
+
+  const handleOpenWizard = useCallback(() => {
+    console.log('[Page] handleOpenWizard called');
+    setWizardProjectId(null);
+    setWizardMountKey(k => k + 1);
+    setShowWizard(true);
+  }, []);
+
+  const handleWizardClose = useCallback(() => {
+    console.log('[Page] handleWizardClose called, current showWizard:', showWizardRef.current);
+    setShowWizard(false);
+    setWizardProjectId(null);
+  }, []);
+
+  const handleWizardCodeGenerated = useCallback(async (code: string) => {
+    setPythonCode(code);
+    editorContentRef.current = code;
+    const err = await validateWithBackend(code);
+    setValidationError(err);
+    const existingTab = editorTabs.find(t => t.label === "agent.py" && !t.readOnly);
+    if (existingTab) {
+      setEditorTabs(prev => prev.map(t => t.id === existingTab.id ? { ...t, content: code, dirty: true } : t));
+      setActiveTabId(existingTab.id);
+    } else {
+      const newTab: EditorTab = {
+        id: `agent-${Date.now()}`,
+        label: "agent.py",
+        icon: <FileCode size={14} className="text-[var(--brand)]" />,
+        content: code,
+        language: "python",
+        dirty: false,
+        readOnly: false,
+      };
+      setEditorTabs(prev => [...prev, newTab]);
+      setActiveTabId(newTab.id);
+    }
+    setActivePanelView("sandbox-chat");
+  }, [editorTabs]);
 
   const handleOpenApiKeys = useCallback(() => {
     setActiveSidebarView("settings");
@@ -245,39 +331,38 @@ export default function AgentBuilderPage() {
     setShowSidebar(true);
   }, []);
 
-  const handleTabSave = useCallback((id: string, updates?: Partial<EditorTab>) => {
+  const handleTabSave = useCallback(async (id: string, updates?: Partial<EditorTab>) => {
     setEditorTabs(prev => prev.map(t => t.id === id ? { ...t, ...(updates || {}), dirty: false } : t));
     if (updates && 'content' in updates) {
       const code = updates.content ?? '';
       setPythonCode(code);
       editorContentRef.current = code;
-      setValidationError(validateAST(code));
+      const err = await validateWithBackend(code);
+      setValidationError(err);
     }
   }, []);
 
   const handleResetTab = useCallback((id: string) => {
-    const code = generatePythonDSL(config, apiKeys);
-    setPythonCode(code);
-    editorContentRef.current = code;
-    setValidationError(validateAST(code));
-    setEditorTabs(prev => prev.map(t => t.id === id ? { ...t, content: code, dirty: false } : t));
-  }, [config, apiKeys]);
+    setEditorTabs(prev => prev.map(t => t.id === id ? { ...t, content: "", dirty: false } : t));
+    setPythonCode("");
+    editorContentRef.current = "";
+    setValidationError(null);
+  }, []);
 
   const handleAddTab = useCallback(() => {
-    const code = generatePythonDSL(config, apiKeys);
     const newTab: EditorTab = {
       id: `agent-${Date.now()}`,
       label: "agent.py",
       icon: <FileCode size={14} className="text-[var(--brand)]" />,
-      content: code,
+      content: "",
       language: "python",
       dirty: false,
     };
-    setPythonCode(code);
-    editorContentRef.current = code;
+    setPythonCode("");
+    editorContentRef.current = "";
     setEditorTabs(prev => [...prev, newTab]);
     setActiveTabId(newTab.id);
-  }, [config, apiKeys]);
+  }, []);
 
   const handleTabClose = useCallback((id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -308,7 +393,8 @@ export default function AgentBuilderPage() {
 
   return (
     <>
-      <IDELayout
+      <ErrorBoundary>
+        <IDELayout
         activeSidebarView={activeSidebarView}
         setActiveSidebarView={setActiveSidebarView}
         activePanelView={activePanelView}
@@ -323,6 +409,7 @@ export default function AgentBuilderPage() {
         activeTabId={activeTabId}
         setActiveTabId={setActiveTabId}
         addTab={handleAddTab}
+        onCreateProject={handleCreateProject}
         closeTab={handleTabClose}
         updateTab={handleTabSave}
         resetTab={handleResetTab}
@@ -348,13 +435,31 @@ export default function AgentBuilderPage() {
         onClearHistory={handleClearHistory}
         terminalLogs={terminalLogs}
         onClearTerminal={handleClearTerminal}
+        onOpenWizard={handleCreateProject}
+        inlineWizardProject={inlineWizardProject}
+        onInlineWizardClose={handleInlineWizardClose}
+        onInlineWizardComplete={handleInlineWizardComplete}
       />
+      </ErrorBoundary>
       <DeploymentModal
         isOpen={isDeployOpen}
         onClose={() => setIsDeployOpen(false)}
-        agentName={builtAgent?.agentName || config.agentName}
+        agentName={builtAgent?.agentName || "Custom Agent"}
         agentId={builtAgent?.agentId}
         apiKey={lyzrApiKey}
+      />
+      <ProjectCreateDialog
+        isOpen={showCreateDialog}
+        onClose={() => setShowCreateDialog(false)}
+        onProjectCreated={handleProjectCreated}
+      />
+      <AgentWizard
+        key={wizardMountKey}
+        isOpen={showWizard}
+        onClose={handleWizardClose}
+        onCodeGenerated={handleWizardCodeGenerated}
+        initialProjectId={wizardProjectId || undefined}
+        apiKeys={apiKeys}
       />
     </>
   );

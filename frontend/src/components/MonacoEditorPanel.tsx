@@ -18,9 +18,20 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const editorRef = useRef<any>(null);
 
   useEffect(() => { setMounted(true); }, []);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const html = document.documentElement;
+      setIsDark(html.classList.contains("dark") || html.getAttribute("data-theme") === "dark");
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    setIsDark(document.documentElement.classList.contains("dark") || document.documentElement.getAttribute("data-theme") === "dark");
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (editorRef.current) {
@@ -69,7 +80,7 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
             height="100%"
             defaultLanguage="python"
             language="python"
-            theme="vs-dark"
+            theme={isDark ? "vs-dark" : "light"}
             value={code}
             onMount={handleEditorMount}
             onChange={value => onChangeCode(value ?? "")}

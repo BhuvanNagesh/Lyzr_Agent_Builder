@@ -1,7 +1,29 @@
 const express = require("express");
 const router = express.Router();
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const { PDFParse } = require("pdf-parse");
 const { validatePythonDSL } = require("../utils/astValidator");
 const { translateToLyzrPayload } = require("../utils/lyzrTranslator");
+
+// Multer config — store uploaded files in temp dir
+const uploadsDir = path.join(__dirname, "..", "..", "uploads");
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+const upload = multer({ dest: uploadsDir, limits: { fileSize: 25 * 1024 * 1024 } });
+
+// Request body validation middleware
+function requireFields() {
+  const fields = Array.from(arguments);
+  return function(req, res, next) {
+    for (let i = 0; i < fields.length; i++) {
+      if (req.body[fields[i]] === undefined || req.body[fields[i]] === null) {
+        return res.status(400).json({ success: false, error: "Missing required field: " + fields[i] });
+      }
+    }
+    next();
+  };
+}
 
 // Healthcheck Endpoint
 router.get("/health", (req, res) => {
@@ -46,6 +68,10 @@ router.post("/generate-agent", async (req, res) => {
 
   // 2. Translate to Lyzr Payload Schema (from code only, not from visual config)
   const lyzrPayload = translateToLyzrPayload(code);
+  console.log("=== Received code (first 500 chars) ===");
+  console.log((code || "").substring(0, 500));
+  console.log("=== Generated Lyzr Payload ===");
+  console.log(JSON.stringify(lyzrPayload, null, 2));
 
   // 3. Proxy to Real Lyzr API if API key provided
   if (effectiveApiKey && effectiveApiKey.trim()) {
@@ -188,15 +214,52 @@ curl.exe -X POST "${endpointUrl}" -H "x-api-key: ${userApiKey}" -H "Content-Type
 });
 
 // Interactive Agent Chat Endpoint
-router.post("/chat", async (req, res) => {
+router.post("/chat", upload.array("files"), async (req, res) => {
   const { message, agentConfig, agentName, agentId, apiKey } = req.body;
   const prompt = message || "Hello";
-  const name = agentName || agentConfig?.agentName || "Agent";
-  const role = agentConfig?.role || "Specialized assistant";
-  const instructions = agentConfig?.instructions || "";
-  const tools = agentConfig?.tools || [];
-  const model = agentConfig?.modelName || "gpt-4o";
-  const format = agentConfig?.outputFormat || "markdown";
+  const name = agentName || (agentConfig ? JSON.parse(agentConfig).agentName : null) || "Agent";
+  const parsedConfig = agentConfig ? JSON.parse(agentConfig) : {};
+  const role = parsedConfig?.role || "Specialized assistant";
+  const instructions = parsedConfig?.instructions || "";
+  const tools = parsedConfig?.tools || [];
+  const model = parsedConfig?.modelName || "gpt-4o";
+  const format = parsedConfig?.outputFormat || "markdown";
+  const files = req.files || [];
+
+  // Extract text from uploaded files
+  let extractedText = "";
+  if (files.length > 0) {
+    for (const f of files) {
+      const ext = path.extname(f.originalname).toLowerCase();
+      if (ext === ".pdf") {
+        try {
+          const pdfBuffer = fs.readFileSync(f.path);
+          const pdf = new PDFParse({ data: pdfBuffer, verbosity: 0 });
+          const pdfData = await pdf.getText();
+          extractedText += `\n--- Content from ${f.originalname} ---\n${pdfData.text}\n`;
+        } catch (err) {
+          extractedText += `\n--- ${f.originalname} ---\n[Could not extract PDF text: ${err.message}]\n`;
+        }
+      } else if (ext === ".txt" || ext === ".csv" || ext === ".json") {
+        extractedText += `\n--- Content from ${f.originalname} ---\n${fs.readFileSync(f.path, "utf8")}\n`;
+      } else {
+        extractedText += `\n--- ${f.originalname} ---\n[Unsupported file type: ${ext}]\n`;
+      }
+    }
+  }
+
+  // Clean up all temp files (even on error from earlier iterations)
+  function cleanupTempFiles() {
+    for (const f of files) {
+      try { if (fs.existsSync(f.path)) fs.unlinkSync(f.path); } catch {}
+    }
+  }
+
+  // Build context — prepend extracted document text to the prompt
+  cleanupTempFiles();
+  const contextPrompt = extractedText
+    ? `The user uploaded the following document(s) for analysis:\n${extractedText}\n\nUser question: ${prompt}`
+    : prompt;
 
   // Proxy to real Lyzr Chat endpoint if agentId and API key are available
   if (apiKey && apiKey.trim() && agentId && !agentId.startsWith("lyzr_agent_")) {
@@ -211,7 +274,7 @@ router.post("/chat", async (req, res) => {
           user_id: "hidevs_user",
           agent_id: agentId,
           session_id: "hidevs_session_" + Date.now(),
-          message: prompt,
+          message: contextPrompt,
         }),
       });
 
@@ -235,8 +298,15 @@ router.post("/chat", async (req, res) => {
     reply += `Persona: ${role}\n`;
     if (instructions) reply += `Active Rule: ${instructions.split("\n")[0]}\n`;
     if (tools.length > 0) reply += `Connectors: ${tools.join(", ")}\n`;
-    reply += `Format: ${format}\n\n`;
-    reply += `Response to "${prompt}": Processed according to Lyzr ADK specification and active agent state.`;
+    if (extractedText) {
+      const lineCount = extractedText.split("\n").length - 1;
+      const charCount = extractedText.length;
+      reply += `\n📄 Analyzed ${files.length} uploaded file(s) — extracted ~${charCount} characters from ${lineCount} lines.\n`;
+      reply += `\n--- Analysis of uploaded document(s) ---\n`;
+      reply += `${extractedText.substring(0, 3000)}${extractedText.length > 3000 ? "\n... (truncated)" : ""}`;
+    } else {
+      reply += `\n\nResponse to "${prompt}": Processed according to Lyzr ADK specification and active agent state.`;
+    }
 
     return res.json({
       success: true,
@@ -244,7 +314,7 @@ router.post("/chat", async (req, res) => {
       reply: reply,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     });
-  }, 300);
+  }, files.length > 0 ? 800 : 300);
 });
 
 module.exports = router;

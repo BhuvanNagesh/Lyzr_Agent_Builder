@@ -13,7 +13,7 @@ interface LayoutState {
 
 const DEFAULT_STATE: LayoutState = {
   sidebarWidth: 280,
-  panelHeight: 200,
+  panelHeight: 800,
   showSidebar: true,
   showPanel: true,
   activeSidebarView: "explorer",

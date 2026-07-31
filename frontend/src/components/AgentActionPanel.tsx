@@ -2,7 +2,24 @@
 
 import React from "react";
 import { Bot, Activity, Rocket, CheckCircle2, Cpu, Wrench, Layers } from "lucide-react";
-import { AgentConfig } from "./VisualBuilder";
+
+interface AgentConfig {
+  agentName: string;
+  agentTypes: string[];
+  role: string;
+  goal: string;
+  instructions: string;
+  outputFormat: string;
+  confidenceThreshold: number;
+  provider: string;
+  modelName: string;
+  temperature: number;
+  memoryEnabled: boolean;
+  shortTermMemory: boolean;
+  longTermMemory: boolean;
+  tools: string[];
+  guardrails: string[];
+}
 
 interface AgentActionPanelProps {
   builtAgent: {

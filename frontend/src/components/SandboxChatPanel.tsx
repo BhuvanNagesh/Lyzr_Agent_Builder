@@ -1,9 +1,26 @@
 "use client";
 
-import React, { useState, useCallback, useRef, useEffect } from "react";
-import { Send, Bot, User, Activity, Rocket, RefreshCw, Sparkles, Paperclip, X } from "lucide-react";
-import { AgentConfig } from "./VisualBuilder";
+import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { Send, Bot, User, Rocket, RefreshCw, Sparkles, Paperclip, X } from "lucide-react";
 import { sendChatMessageWithBackend } from "@/utils/apiClient";
+
+interface AgentConfig {
+  agentName: string;
+  agentTypes: string[];
+  role: string;
+  goal: string;
+  instructions: string;
+  outputFormat: string;
+  confidenceThreshold: number;
+  provider: string;
+  modelName: string;
+  temperature: number;
+  memoryEnabled: boolean;
+  shortTermMemory: boolean;
+  longTermMemory: boolean;
+  tools: string[];
+  guardrails: string[];
+}
 
 interface Message {
   id: string;
@@ -72,7 +89,7 @@ export const SandboxChatPanel: React.FC<SandboxChatPanelProps> = ({
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const dynamicPrompts = generateDynamicPrompts(builtAgent);
+  const dynamicPrompts = useMemo(() => generateDynamicPrompts(builtAgent), [builtAgent]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -108,7 +125,7 @@ export const SandboxChatPanel: React.FC<SandboxChatPanelProps> = ({
     setAttachedFiles([]);
     setIsTyping(true);
 
-    const res = await sendChatMessageWithBackend(textToSend || "Process uploaded files", builtAgent, apiKey);
+    const res = await sendChatMessageWithBackend(textToSend || "Process uploaded files", builtAgent, apiKey, attachedFiles.length > 0 ? attachedFiles : undefined);
 
     const botMsg: Message = {
       id: (Date.now() + 1).toString(),

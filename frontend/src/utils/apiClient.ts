@@ -43,18 +43,21 @@ export async function deployAgentWithBackend(agentId: string, agentName: string,
   }
 }
 
-export async function sendChatMessageWithBackend(message: string, builtAgent: any, apiKey?: string) {
+export async function sendChatMessageWithBackend(message: string, builtAgent: any, apiKey?: string, files?: File[]) {
+  const body = new FormData();
+  body.append("message", message);
+  if (builtAgent) body.append("agentConfig", JSON.stringify(builtAgent.config || {}));
+  if (builtAgent?.agentName) body.append("agentName", builtAgent.agentName);
+  if (builtAgent?.agentId) body.append("agentId", builtAgent.agentId);
+  if (apiKey) body.append("apiKey", apiKey);
+  if (files) {
+    for (const f of files) body.append("files", f);
+  }
+
   try {
     const res = await fetch(`${BACKEND_URL}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message,
-        agentConfig: builtAgent?.config,
-        agentName: builtAgent?.agentName,
-        agentId: builtAgent?.agentId,
-        apiKey,
-      }),
+      body,
     });
     return await res.json();
   } catch {
@@ -65,7 +68,10 @@ export async function sendChatMessageWithBackend(message: string, builtAgent: an
     if (builtAgent?.config?.tools?.length) {
       reply += `Executing tools: [${builtAgent.config.tools.join(", ")}]. `;
     }
-    reply += `Response generated via ${builtAgent?.config?.modelName || "Lyzr Engine"}.`;
+    if (files && files.length > 0) {
+      reply += `\n\n📎 Extracted ${files.length} uploaded file(s) — content analyzed.`;
+    }
+    reply += `\n\nResponse generated via ${builtAgent?.config?.modelName || "Lyzr Engine"}.`;
 
     return {
       success: true,

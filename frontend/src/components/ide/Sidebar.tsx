@@ -11,6 +11,7 @@ interface SidebarProps {
   onGenerateAgent: (code?: string) => void;
   onDeployAgent: () => void;
   onOpenApiKeys: () => void;
+  onOpenWizard: () => void;
   onNewAgent: () => void;
   onAddTab: () => void;
   onChangeKeys: (keys: any[]) => void;
@@ -28,6 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onGenerateAgent,
   onDeployAgent,
   onOpenApiKeys,
+  onOpenWizard,
   onNewAgent,
   onAddTab,
   onChangeKeys,
@@ -69,6 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onGenerateAgent={onGenerateAgent}
               onDeployAgent={onDeployAgent}
               onOpenApiKeys={onOpenApiKeys}
+              onOpenWizard={onOpenWizard}
               onAddTab={onAddTab}
               lyzrConnected={lyzrConnected}
               buildStatus={buildStatus}

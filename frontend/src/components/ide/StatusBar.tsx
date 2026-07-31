@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Bot, Cpu, Wifi, WifiOff, Server, Zap, Key, Rocket, AlertCircle, CheckCircle, Clock, GitBranch, Bell, ChevronRight } from "lucide-react";
+import { Bot, Cpu, Wifi, WifiOff, Key, Rocket, AlertCircle, CheckCircle, Clock, GitBranch, Bell } from "lucide-react";
 
 interface StatusBarProps {
   activeTabId: string | null;
