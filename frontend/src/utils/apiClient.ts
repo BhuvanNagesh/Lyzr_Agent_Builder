@@ -1,4 +1,4 @@
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://lyzr-agent-builder.onrender.com";
 
 export async function validateDSLWithBackend(code: string) {
   try {

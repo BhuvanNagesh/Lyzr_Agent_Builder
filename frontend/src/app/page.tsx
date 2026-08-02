@@ -116,7 +116,7 @@ export default function AgentBuilderPage() {
 
   const validateWithBackend = async (code: string): Promise<string | null> => {
     try {
-      const res = await fetch("http://localhost:5000/api/validate-dsl", {
+      const res = await fetch("https://lyzr-agent-builder.onrender.com/api/validate-dsl", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
@@ -125,7 +125,7 @@ export default function AgentBuilderPage() {
       if (!data.valid) return data.error || "Validation failed";
       return null;
     } catch {
-      return "Cannot reach backend server at localhost:5000. Make sure the Express server is running.";
+      return "Cannot reach backend server at lyzr-agent-builder.onrender.com. Make sure the backend is running.";
     }
   };
 
@@ -144,7 +144,7 @@ export default function AgentBuilderPage() {
       addLog("Backend response received.", "success");
     } catch {
       setBuildStatus("error");
-      const msg = "Cannot reach backend server at localhost:5000. Make sure the Express server is running.";
+      const msg = "Cannot reach backend server at lyzr-agent-builder.onrender.com. Make sure the backend is running.";
       setValidationError(msg);
       addLog(msg, "error");
       return;
